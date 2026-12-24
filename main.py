@@ -26,7 +26,7 @@ from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButto
                            LabeledPrice, MenuButtonWebApp, Message, PreCheckoutQuery, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
-from aiohttp import web
+from aiohttp import ClientSession, ClientTimeout, web
 from dotenv import load_dotenv
 
 BASE = Path(__file__).parent
@@ -37,6 +37,7 @@ TOKEN = os.getenv("BOT_TOKEN", "").strip()
 URL = (os.getenv("WEBAPP_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 ADMIN = os.getenv("ADMIN_CHAT_ID", "").strip().strip("0") and os.getenv("ADMIN_CHAT_ID", "").strip()  # 0 = hali ulanmagan
 PORT = int(os.getenv("PORT", "8080"))
+PING_MINUTES = float(os.getenv("PING_MINUTES") or 10)  # server o'zini shuncha daqiqada bir uyg'otadi
 MODE = os.getenv("BOT_MODE", "webhook").strip()       # webhook yoki polling
 PAY_TOKEN = os.getenv("PAYMENT_TOKEN", "").strip()    # BotFather -> Payments: Click yoki Payme tokeni
 PAY_MINUTES = 30                                      # shu vaqtda to'lanmasa, buyurtma bekor bo'ladi
@@ -597,6 +598,35 @@ async def api_order(req: web.Request) -> web.Response:
     return web.json_response({"id": oid, "total": o["total"]})
 
 
+# ---------- uyg'otib turish: bepul Render 15 daqiqa so'rovsiz qolsa uxlaydi ----------
+async def health(_: web.Request) -> web.Response:
+    return web.Response(text="ok")
+
+
+async def ping_self(url: str, every: float = PING_MINUTES * 60) -> None:
+    async with ClientSession(timeout=ClientTimeout(total=30)) as http:
+        while True:
+            await asyncio.sleep(every)
+            try:
+                async with http.get(url) as r:
+                    if r.status != 200:
+                        log.warning("uyg'otish so'rovi: HTTP %s", r.status)
+            except Exception as e:
+                log.warning("uyg'otish so'rovi o'tmadi: %r", e)
+
+
+async def keep_awake(app: web.Application):
+    """Faqat Render'da yoqiladi. PING_MINUTES=0 o'chiradi."""
+    host = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    task = asyncio.create_task(ping_self(host + "/health")) if host and PING_MINUTES > 0 else None
+    if task:
+        log.info("uyg'otib turish yoqildi: har %g daqiqada", PING_MINUTES)
+    yield
+    if task:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
 async def on_start(app: web.Application) -> None:
     bot: Bot = app["bot"]
     if URL.startswith("https://"):
@@ -621,6 +651,7 @@ def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
     app["bot"], app["dp"] = bot, dp
     app["secret"] = sha256(("webhook" + TOKEN).encode()).hexdigest()
     app.router.add_get("/", index)
+    app.router.add_get("/health", health)
     app.router.add_get("/api/shop", api_shop)
     app.router.add_post("/api/me", api_me)
     app.router.add_post("/api/orders", api_orders)
@@ -629,6 +660,7 @@ def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
     app.router.add_static("/lib", BASE / "web" / "lib")
     SimpleRequestHandler(dp, bot, secret_token=app["secret"]).register(app, path="/webhook")
     app.on_startup.append(on_start)
+    app.cleanup_ctx.append(keep_awake)
     app.on_shutdown.append(on_stop)
     setup_application(app, dp, bot=bot)
     return app
@@ -641,6 +673,7 @@ def make_preview() -> web.Application:
 
     app = web.Application()
     app.router.add_get("/", index)
+    app.router.add_get("/health", health)
     app.router.add_get("/api/shop", api_shop)
     app.router.add_post("/api/me", off)
     app.router.add_post("/api/orders", off)

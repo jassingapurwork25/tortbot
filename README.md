@@ -61,7 +61,8 @@ Masofa eng yaqin filialdan to'g'ri chiziq bo'yicha hisoblanadi, yo'l bo'yicha em
 Yangi mahsulot `id` si `napoleon` bo'lsa, suratlari `web/img/napoleona.webp` va `web/img/napoleonb.webp` bo'ladi.
 
 ## Bilib qo'ying
-- Bepul Render 15 daqiqa murojaat bo'lmasa uxlaydi, keyingi ochilish bir daqiqagacha cho'ziladi.
+- Bepul Render 15 daqiqa murojaat bo'lmasa uxlaydi. Bot uxlamasligi uchun har 10 daqiqada o'z `/health` manziliga so'rov yuboradi (`PING_MINUTES=0` o'chiradi).
+- Render oyiga 750 bepul soat beradi. Uxlamaydigan bitta bot 744 soatgacha oladi, shuning uchun shu akkauntda ikkinchi bepul xizmat ishlasa, soat yetmaydi va oy oxirigacha hammasi to'xtaydi.
 - Bepul rejada `orders.db` qayta ishga tushganda o'chadi, ya'ni `/buyurtmalar` va `/bugun` ro'yxati tozalanadi.
   Buyurtmalar do'kon chatida qoladi va tugmalar ishlayveradi. Haqiqiy savdo uchun doimiy diskli pullik reja oling
   va `DB_PATH` ga diskdagi yo'lni yozing.
