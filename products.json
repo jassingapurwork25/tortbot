@@ -1,0 +1,26 @@
+{
+ "brand": "Brend nomi",
+ "delivery": 30000,
+ "hours": ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"],
+ "cats": [
+  {"id": "all", "name": "Hammasi", "img": "buramaa"},
+  {"id": "keks", "name": "Kekslar", "img": "halqaa"},
+  {"id": "tort", "name": "Tortlar", "img": "velveta"},
+  {"id": "shirin", "name": "Shirinliklar", "img": "donuta"},
+  {"id": "pishiriq", "name": "Pishiriqlar", "img": "cookiea"}
+ ],
+ "goods": [
+  {"id": "halqa", "cat": "keks", "name": "Vanilli halqa keks", "about": "Yumshoq vanil biskvit, ustida qand upasi, 900 g", "price": 95000},
+  {"id": "olcha", "cat": "keks", "name": "Olchali pirog", "about": "Butun olchalar, yengil sariyog‘li xamir, 800 g", "price": 88000},
+  {"id": "burama", "cat": "keks", "name": "Burama keks", "about": "Limon hidi, qarsildoq qirralar, 900 g", "price": 98000},
+  {"id": "glazur", "cat": "keks", "name": "Pistali oq glazur", "about": "Oq glazur va maydalangan pista, 1 kg", "price": 115000},
+  {"id": "kakao", "cat": "keks", "name": "Shokoladli halqa", "about": "Kakaoli keks, quyuq qora shokolad, 1 kg", "price": 118000},
+  {"id": "kesik", "cat": "keks", "name": "Sariyog‘li keks", "about": "Bo‘laklab kesib beriladi, 900 g", "price": 92000},
+  {"id": "velvet", "cat": "tort", "name": "Qizil baxmal", "about": "Qizil biskvit, krem-chiz, 1,2 kg", "price": 270000},
+  {"id": "choco", "cat": "tort", "name": "Shokoladli tort", "about": "Kakao krem, qulupnay, 1,5 kg", "price": 290000},
+  {"id": "donut", "cat": "shirin", "name": "Rangli donatlar", "about": "Uchta: pushti, oq, shokoladli", "price": 42000},
+  {"id": "macaron", "cat": "shirin", "name": "Makaronlar", "about": "Olti dona, besh xil ta’m", "price": 66000},
+  {"id": "waffle", "cat": "pishiriq", "name": "Mevali vafli", "about": "Qulupnay, ko‘k reza meva, qaymoq", "price": 45000},
+  {"id": "cookie", "cat": "pishiriq", "name": "Shokoladli pechenye", "about": "Besh dona, yirik shokolad bo‘laklari", "price": 38000}
+ ]
+}

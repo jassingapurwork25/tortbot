@@ -1,0 +1,15 @@
+# Render shu faylni o'qib, serverni o'zi sozlaydi. Tokenni so'raganda formaga yozasiz.
+services:
+  - type: web
+    name: tortbot
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    healthCheckPath: /api/shop
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_CHAT_ID   # hozircha 0, keyin botga /id yozib bilib olasiz
+        sync: false
