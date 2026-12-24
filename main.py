@@ -334,10 +334,26 @@ def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
     return app
 
 
+def make_preview() -> web.Application:
+    """Token hali yozilmagan: do'kon ko'rinadi, lekin bot va buyurtma ishlamaydi."""
+    async def off(_: web.Request) -> web.Response:
+        return web.json_response({"error": "Bot hali ulanmagan."}, status=503)
+
+    app = web.Application()
+    app.router.add_get("/", index)
+    app.router.add_get("/api/shop", api_shop)
+    app.router.add_post("/api/me", off)
+    app.router.add_post("/api/order", off)
+    app.router.add_static("/img", BASE / "web" / "img")
+    return app
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     if not TOKEN:
-        raise SystemExit("BOT_TOKEN yo'q. .env.example faylini .env deb nusxalang va tokenni yozing.")
+        log.warning("BOT_TOKEN yo'q: faqat do'kon ko'rinadi. Tokenni yozib, qayta ishga tushiring.")
+        web.run_app(make_preview(), host="0.0.0.0", port=PORT)
+        return
     dp = Dispatcher()
     dp.include_router(router)
     web.run_app(make_app(Bot(TOKEN, default=DefaultBotProperties(parse_mode="HTML")), dp), host="0.0.0.0", port=PORT)
