@@ -5,8 +5,9 @@ Bitta Python dastur: botni ham, uning ichida ochiladigan do'konni ham ishlatadi.
 | Fayl | Nima uchun |
 |---|---|
 | `main.py` | bot, buyurtma qabul qilish, holat tugmalari |
-| `products.json` | brend nomi, mahsulotlar, narxlar, yetkazish haqi, soatlar |
+| `products.json` | brend, mahsulot, porsiya, narx, filiallar, yetkazish, bayram banneri |
 | `web/index.html` | mini app ko'rinishi |
+| `web/lib/` | xarita kutubxonasi (Leaflet) |
 | `web/img/` | suratlar: har mahsulotga ikkita, `halqaa.webp` va `halqab.webp` kabi |
 
 ## 1. Bot ochish
@@ -33,11 +34,30 @@ Bu qilinmaguncha mini app buyurtma qabul qilmaydi va buni mijozga aytadi.
 - `/id`: chat raqami
 - `/bugun`: bugun topshiriladigan buyurtmalar (faqat do'kon chatida)
 
-Buyurtma ostidagi tugmalarni (Qabul qilindi, Tayyor, Yo'lda, Rad etildi) bossangiz, mijozga xabar boradi.
+Mijoz botga savol yozsa, u do'kon chatiga tushadi. Javob berish uchun `#u...` yozuvli xabarga Reply qiling.
+
+Buyurtma ostidagi tugmalarni (Qabul qilindi, Tayyor, Yo'lda, Topshirildi, Rad etildi) bossangiz, mijozga xabar boradi.
 Guruhda shu tugmalarni guruhdagi har kim bosa oladi.
 
 ## Narx yoki mahsulotni o'zgartirish
 `products.json` ni tahrirlang va GitHub'ga yuklang. Narxni server shu fayldan oladi, mijoz uni o'zgartira olmaydi.
+
+| Nima | `products.json` da qayerda |
+|---|---|
+| Porsiya va narxi | mahsulot ichida `sizes`. Bitta narx bo'lsa, `sizes` o'rniga `price` |
+| Nachinka tanlash | `fills` |
+| Tortga yozuv | `"text": true` |
+| Ruscha matn | nomi `_ru` bilan tugaydigan maydonlar. Kirillcha o'zi chiqadi |
+| Filiallar | `branches`: manzil, `lat`/`lng` nuqta, ish vaqti, telefon |
+| Yetkazish | `delivery`: `free_km` gacha bepul, keyin har km `per_km` so'm, eng uzog'i `max_km` |
+| Yetkazish yo'q kunlar | `delivery.off_dates`: `["2026-12-28"]` |
+| Dam olish kunlari | `closed_dates` |
+| Bayram banneri | `season`. `until` kuni o'zi yo'qoladi |
+
+Masofa eng yaqin filialdan to'g'ri chiziq bo'yicha hisoblanadi, yo'l bo'yicha emas.
+
+**Hozirgi filiallar, manzillar, telefonlar, porsiya narxlari va nachinkalar namuna. Ishga tushirishdan oldin o'zingiznikini yozing.**
+
 Yangi mahsulot `id` si `napoleon` bo'lsa, suratlari `web/img/napoleona.webp` va `web/img/napoleonb.webp` bo'ladi.
 
 ## Bilib qo'ying
@@ -45,7 +65,12 @@ Yangi mahsulot `id` si `napoleon` bo'lsa, suratlari `web/img/napoleona.webp` va 
 - Bepul rejada `orders.db` qayta ishga tushganda o'chadi, ya'ni `/buyurtmalar` va `/bugun` ro'yxati tozalanadi.
   Buyurtmalar do'kon chatida qoladi va tugmalar ishlayveradi. Haqiqiy savdo uchun doimiy diskli pullik reja oling
   va `DB_PATH` ga diskdagi yo'lni yozing.
-- To'lov yo'q: pul topshirishda olinadi. Click yoki Payme alohida ulanadi.
+- Onlayn to'lov `PAYMENT_TOKEN` yozilmaguncha ko'rinmaydi, naqd va karta (olganda) ishlayveradi.
+  Tokenni olish: @BotFather → `/mybots` → bot → **Payments** → ro'yxatdagi Click yoki Payme. Avval ular bilan shartnoma kerak.
+- Onlayn buyurtma do'konga pul to'langach boradi. 30 daqiqada to'lanmasa, bekor bo'ladi.
+- Onlayn to'lovni yoqsangiz, doimiy disk (`DB_PATH`) ham qo'ying: to'lov paytida server qayta ishga tushsa, buyurtma tarkibi yo'qoladi.
+- Rad etilgan buyurtmaning pulini bot qaytarmaydi, Click yoki Payme kabinetidan o'zingiz qaytarasiz.
+- Xarita OpenStreetMap'ning bepul serveridan ochiladi. Mijoz juda ko'paysa, pullik xarita xizmatiga o'ting.
 
 ## Kompyuterda ishlatish
 ```

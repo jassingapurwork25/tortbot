@@ -13,3 +13,5 @@ services:
         sync: false
       - key: ADMIN_CHAT_ID   # hozircha 0, keyin botga /id yozib bilib olasiz
         sync: false
+      - key: PAYMENT_TOKEN   # ixtiyoriy: Click yoki Payme tokeni, bo'sh qolsa ham bo'ladi
+        sync: false
