@@ -12,6 +12,7 @@ import math
 import os
 import re
 import sqlite3
+import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
@@ -30,6 +31,7 @@ from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_applicati
 from aiohttp import ClientSession, ClientTimeout, web
 from dotenv import load_dotenv
 
+sys.modules.setdefault("main", sys.modules[__name__])   # admin.py shu modulni «main» deb chaqiradi
 BASE = Path(__file__).parent
 load_dotenv(BASE / ".env")
 
@@ -37,6 +39,7 @@ TOKEN = os.getenv("BOT_TOKEN", "").strip()
 # Render manzilni RENDER_EXTERNAL_URL orqali o'zi beradi
 URL = (os.getenv("WEBAPP_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 ADMIN = os.getenv("ADMIN_CHAT_ID", "").strip().strip("0") and os.getenv("ADMIN_CHAT_ID", "").strip()  # 0 = hali ulanmagan
+ADMIN_IDS = {x for x in re.split(r"[,\s]+", os.getenv("ADMIN_IDS", "")) if x}  # panelga kiradigan qo'shimcha odamlar
 PORT = int(os.getenv("PORT", "8080"))
 PING_MINUTES = float(os.getenv("PING_MINUTES") or 10)  # server o'zini shuncha daqiqada bir uyg'otadi
 MODE = os.getenv("BOT_MODE", "webhook").strip()       # webhook yoki polling
@@ -93,8 +96,17 @@ def named(x: dict, lang: str, key: str = "name") -> str:
 
 # ---------- ma'lumotlar ----------
 def shop() -> dict:
-    """products.json har safar qayta o'qiladi: narxni o'zgartirsangiz, darhol ko'rinadi."""
-    return json.loads((BASE / "products.json").read_text(encoding="utf-8"))
+    """Do'kon ma'lumoti. Egasi admin panelda biror narsani saqlagan bo'lsa bazadan, aks holda products.json dan."""
+    return json.loads(kv("shop") or (BASE / "products.json").read_text(encoding="utf-8"))
+
+
+def kv(key: str, value: str | None = None) -> str | None:
+    """Kichik sozlamalar: value berilsa yozadi, berilmasa o'qiydi."""
+    if value is not None:
+        query("INSERT INTO kv(k, v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", key, value)
+        return value
+    row = query("SELECT v FROM kv WHERE k=?", key)
+    return row[0]["v"] if row else None
 
 
 def db() -> sqlite3.Connection:
@@ -103,8 +115,10 @@ def db() -> sqlite3.Connection:
     con.execute("CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user_id INTEGER, "
                 "created TEXT, day TEXT, total INTEGER, status TEXT, body TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, phone TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, data BLOB)")
     # eski bazaga yangi ustunlar
-    for table, cols in (("orders", ("data TEXT", "pay TEXT", "paid INTEGER DEFAULT 0", "photo BLOB")), ("users", ("lang TEXT", "lat REAL", "lng REAL"))):
+    for table, cols in (("orders", ("data TEXT", "pay TEXT", "paid INTEGER DEFAULT 0", "photo BLOB", "msg INTEGER", "reminded INTEGER DEFAULT 0")), ("users", ("lang TEXT", "lat REAL", "lng REAL"))):
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         for c in cols:
             if c.split()[0] not in have:
@@ -112,7 +126,13 @@ def db() -> sqlite3.Connection:
     return con
 
 
+changes = 0      # bazaga har yozilganda oshadi: zaxira nusxa shunga qarab yangilanadi
+
+
 def query(sql: str, *args) -> list[sqlite3.Row]:
+    global changes
+    if not sql.startswith("SELECT"):
+        changes += 1
     con = db()
     try:
         with con:
@@ -194,6 +214,8 @@ def build_order(data: dict) -> dict:
         g = goods.get(str(it.get("id"))) if isinstance(it, dict) else None
         if g is None:
             raise gone
+        if g.get("off"):
+            raise BadOrder(f"«{g['name']}» tugagan. Uni savatdan olib tashlang.", f"«{g.get('name_ru') or g['name']}» закончился. Уберите его из корзины.")
         q = it.get("q")
         if type(q) is not int or not 1 <= q <= 50:
             raise BadOrder("Mahsulot soni 1 dan 50 gacha bo'lsin.", "Количество должно быть от 1 до 50.")
@@ -316,13 +338,18 @@ def status_keyboard(oid: str, uid: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[b[:2], b[2:4], b[4:]])
 
 
-async def send_to_shop(bot: Bot, oid: str, uid: int, o: dict, photo: bytes | None, paid: bool = False) -> None:
-    """Buyurtmani do'kon chatiga yuboradi. Xabar bormasa, xato ko'taradi."""
-    head = f"🆕 <b>Yangi buyurtma №{oid}</b>" + ("\n✅ <b>Onlayn to'langan</b>" if paid else "")
+def shop_text(oid: str, uid: int, o: dict, paid: bool = False, status: str = "new") -> str:
+    """Do'kon ko'radigan buyurtma xabari."""
+    head = (f"🆕 <b>Yangi buyurtma №{oid}</b>" if status == "new" else f"<b>Buyurtma №{oid}</b>") + ("\n✅ <b>Onlayn to'langan</b>" if paid else "")
     phone = user(uid)["phone"]
     check = f"✅ Tasdiqlangan raqam: {escape(phone)}\n" if phone else ""
-    msg = await bot.send_message(int(ADMIN), f"{head}\n\n{order_text(o, for_shop=True)}\n\n{check}"
-                                 f'<a href="tg://user?id={uid}">Mijozga yozish</a>',
+    return (f'{head}\n\n{order_text(o, for_shop=True)}\n\n{check}<a href="tg://user?id={uid}">Mijozga yozish</a>'
+            + (f"\n\nHolat: {STATUS[status][0]}" if status in STATUS else ""))
+
+
+async def send_to_shop(bot: Bot, oid: str, uid: int, o: dict, photo: bytes | None, paid: bool = False) -> int:
+    """Buyurtmani do'kon chatiga yuboradi, xabar raqamini qaytaradi. Xabar bormasa, xato ko'taradi."""
+    msg = await bot.send_message(int(ADMIN), shop_text(oid, uid, o, paid),
                                  reply_markup=status_keyboard(oid, uid), disable_web_page_preview=True)
     if photo:
         try:
@@ -331,6 +358,7 @@ async def send_to_shop(bot: Bot, oid: str, uid: int, o: dict, photo: bytes | Non
         except Exception:
             log.exception("namuna rasm bormadi")
             await bot.send_message(int(ADMIN), f"№{oid}: mijoz namuna rasm qo'shgan, lekin u yuborilmadi. Mijozdan so'rang.")
+    return msg.message_id
 
 
 async def tell_customer(bot: Bot, oid: str, uid: int, o: dict, paid: bool = False) -> None:
@@ -605,7 +633,8 @@ async def introduce(bot: Bot) -> None:
             await bot.set_my_short_description(SHORT[key], language_code=code)
         log.info("bot tavsifi va buyruqlari yangilandi")
         if ADMIN:
-            commands = [BotCommand(command="bugun", description="Bugun topshiriladigan buyurtmalar"),
+            commands = [BotCommand(command="admin", description="Do'konni boshqarish"),
+                        BotCommand(command="bugun", description="Bugun topshiriladigan buyurtmalar"),
                         BotCommand(command="id", description="Chat raqami")]
             if not ADMIN.startswith("-"):
                 commands = [BotCommand(command=k, description=v[0]) for k, v in COMMANDS.items()] + commands
@@ -695,32 +724,47 @@ async def skip(m: Message) -> None:
     await m.answer(tr(lang, "Endi buyurtma berishingiz mumkin 👇", "Теперь можно сделать заказ 👇"), reply_markup=with_back(lang))
 
 
-@router.callback_query(F.data.startswith("st:"))
-async def set_status(c: CallbackQuery, bot: Bot) -> None:
-    if not c.message or str(c.message.chat.id) != ADMIN:
-        await c.answer("Bu tugma faqat do'kon uchun.", show_alert=True)
-        return
-    _, key, oid, uid = c.data.split(":")
-    row = query("SELECT status FROM orders WHERE id=?", oid)
-    if row and row[0]["status"] == key:
-        await c.answer("Allaqachon shu holatda.")
-        return
+async def change_status(bot: Bot, oid: str, uid: int, key: str) -> str:
+    """Holatni yozadi, mijozga aytadi, do'kon chatidagi xabarni yangilaydi. Natijani matn qilib qaytaradi."""
+    row = query("SELECT * FROM orders WHERE id=?", oid)
+    r = row[0] if row else None
+    if r and r["status"] == key:
+        return "Allaqachon shu holatda."
     query("UPDATE orders SET status=? WHERE id=?", key, oid)
-    lang, label = lang_of(int(uid)), STATUS[key][0]
+    lang = lang_of(uid)
     note = tr(lang, *STATUS[key][2:])
-    if key == "no" and query("SELECT 1 FROM orders WHERE id=? AND paid=1", oid):
+    if key == "no" and r and r["paid"]:
         note += tr(lang, " To'langan pulni qaytarish bo'yicha ham u bilan gaplashasiz.", " Возврат оплаты обсудите с ним же.")
     try:
-        await bot.send_message(int(uid), f"<b>№{oid}</b> — {tr(lang, *STATUS[key][:2])}\n{note}")
+        await bot.send_message(uid, f"<b>№{oid}</b> — {tr(lang, *STATUS[key][:2])}\n{note}")
         told = "Mijozga xabar yuborildi."
     except Exception:
         log.exception("mijozga xabar bormadi")
         told = "Holat o'zgardi, lekin mijozga xabar bormadi. Telefon qiling."
-    base = c.message.html_text.split("\n\nHolat:")[0]
-    try:
-        await c.message.edit_text(f"{base}\n\nHolat: {label}", reply_markup=c.message.reply_markup)
-    except Exception:
-        log.exception("xabar yangilanmadi")
+    if r and r["msg"] and r["data"] and ADMIN:
+        try:
+            await bot.edit_message_text(shop_text(oid, uid, json.loads(r["data"]), bool(r["paid"]), key), chat_id=int(ADMIN),
+                                        message_id=r["msg"], reply_markup=status_keyboard(oid, uid), disable_web_page_preview=True)
+        except Exception:
+            log.warning("do'kon xabari yangilanmadi: %s", oid)
+    return told
+
+
+@router.callback_query(F.data.startswith("st:"))
+async def set_status(c: CallbackQuery, bot: Bot) -> None:
+    import admin
+    if not isinstance(c.message, Message) or str(c.message.chat.id) != ADMIN and not await admin.is_admin(bot, c.from_user.id):
+        await c.answer("Bu tugma faqat do'kon uchun.", show_alert=True)
+        return
+    _, key, oid, uid = c.data.split(":")
+    row = query("SELECT msg FROM orders WHERE id=?", oid)
+    told = await change_status(bot, oid, int(uid), key)
+    if not (row and row[0]["msg"] == c.message.message_id and str(c.message.chat.id) == ADMIN):   # paneldan ochilgan nusxa yoki eski xabar
+        base = c.message.html_text.split("\n\nHolat:")[0]
+        try:
+            await c.message.edit_text(f"{base}\n\nHolat: {STATUS[key][0]}", reply_markup=c.message.reply_markup, disable_web_page_preview=True)
+        except Exception:
+            log.warning("xabar yangilanmadi: %s", oid)
     await c.answer(told)
 
 
@@ -751,7 +795,8 @@ async def paid(m: Message, bot: Bot) -> None:
     for wait in (0, 3, 10):
         await asyncio.sleep(wait)
         try:
-            await send_to_shop(bot, oid, r["user_id"], o, r["photo"], paid=True)
+            msg = await send_to_shop(bot, oid, r["user_id"], o, r["photo"], paid=True)
+            query("UPDATE orders SET msg=? WHERE id=?", msg, oid)
             return
         except Exception:
             log.exception("to'langan buyurtma do'konga bormadi: %s", oid)
@@ -858,12 +903,14 @@ async def api_shop(_: web.Request) -> web.Response:
 
 
 async def api_me(req: web.Request) -> web.Response:
+    import admin
     data = await read_json(req)
     uid = check_user(data.get("initData"))
     save_lang(uid, data.get("setLang"))
     row = query("SELECT lang FROM users WHERE id=?", uid)
     u = user(uid)
-    return web.json_response({"phone": u["phone"] or "", "lat": u["lat"], "lng": u["lng"], "lang": row[0]["lang"] if row else None})
+    return web.json_response({"phone": u["phone"] or "", "lat": u["lat"], "lng": u["lng"], "lang": row[0]["lang"] if row else None,
+                              "admin": await admin.is_admin(req.app["bot"], uid)})
 
 
 async def api_orders(req: web.Request) -> web.Response:
@@ -891,6 +938,8 @@ async def api_order(req: web.Request) -> web.Response:
         return bad(400, *e.args)
     if not ADMIN:
         return bad(503, "Do'kon hali buyurtma qabul qilishga ulanmagan.", "Магазин ещё не подключён к приёму заказов.")
+    if shop().get("paused"):
+        return bad(503, "Do'kon hozir yangi buyurtma olmayapti. Birozdan keyin urinib ko'ring.", "Магазин сейчас не принимает новые заказы. Попробуйте позже.")
     if not user(uid)["phone"]:
         return bad(403, "Avval raqamingizni tasdiqlang: telefon ostidagi «Raqamni Telegramdan olish» tugmasini bosing yoki botga /start yozing.",
                    "Сначала подтвердите номер: нажмите «Взять номер из Telegram» под полем телефона или напишите боту /start.")
@@ -921,11 +970,12 @@ async def api_order(req: web.Request) -> web.Response:
         save()
         return web.json_response({"id": oid, "total": o["total"], "invoice": link})
     try:
-        await send_to_shop(bot, oid, uid, o, photo)
+        msg = await send_to_shop(bot, oid, uid, o, photo)
     except Exception:
         log.exception("buyurtma do'konga bormadi")
         return bad(*failed)
     save()
+    query("UPDATE orders SET msg=? WHERE id=?", msg, oid)
     await tell_customer(bot, oid, uid, o)
     return web.json_response({"id": oid, "total": o["total"]})
 
@@ -960,9 +1010,11 @@ async def keep_awake(app: web.Application):
 
 
 async def on_start(app: web.Application) -> None:
+    import admin
     bot: Bot = app["bot"]
     if URL.startswith("https://"):
         await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Do'kon", web_app=WebAppInfo(url=URL + "/")))
+    await admin.restore(bot)
     log.info("do'kon chati (ADMIN_CHAT_ID): %s", "ulangan" if ADMIN else "ULANMAGAN, buyurtma qabul qilinmaydi")
     await introduce(bot)
     if MODE == "webhook" and URL.startswith("https://"):
@@ -981,6 +1033,7 @@ async def on_stop(app: web.Application) -> None:
 
 
 def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
+    import admin
     app = web.Application(client_max_size=3 * 1024 * 1024)
     app["bot"], app["dp"] = bot, dp
     app["secret"] = sha256(("webhook" + TOKEN).encode()).hexdigest()
@@ -990,11 +1043,15 @@ def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
     app.router.add_post("/api/me", api_me)
     app.router.add_post("/api/orders", api_orders)
     app.router.add_post("/api/order", api_order)
+    app.router.add_post("/api/admin/{act}", admin.api)
+    app.router.add_get("/admin", admin.page)
+    app.router.add_get("/photo/{id}.jpg", admin.photo)
     app.router.add_static("/img", BASE / "web" / "img")
     app.router.add_static("/lib", BASE / "web" / "lib")
     SimpleRequestHandler(dp, bot, secret_token=app["secret"]).register(app, path="/webhook")
     app.on_startup.append(on_start)
     app.cleanup_ctx.append(keep_awake)
+    app.cleanup_ctx.append(admin.helper)
     app.on_shutdown.append(on_stop)
     setup_application(app, dp, bot=bot)
     return app
@@ -1002,6 +1059,8 @@ def make_app(bot: Bot, dp: Dispatcher) -> web.Application:
 
 def make_preview() -> web.Application:
     """Token hali yozilmagan: do'kon ko'rinadi, lekin bot va buyurtma ishlamaydi."""
+    import admin
+
     async def off(_: web.Request) -> web.Response:
         return web.json_response({"error": "Bot hali ulanmagan."}, status=503)
 
@@ -1012,6 +1071,9 @@ def make_preview() -> web.Application:
     app.router.add_post("/api/me", off)
     app.router.add_post("/api/orders", off)
     app.router.add_post("/api/order", off)
+    app.router.add_post("/api/admin/{act}", off)
+    app.router.add_get("/admin", admin.page)
+    app.router.add_get("/photo/{id}.jpg", admin.photo)
     app.router.add_static("/img", BASE / "web" / "img")
     app.router.add_static("/lib", BASE / "web" / "lib")
     return app
@@ -1023,7 +1085,9 @@ def main() -> None:
         log.warning("BOT_TOKEN yo'q: faqat do'kon ko'rinadi. Tokenni yozib, qayta ishga tushiring.")
         web.run_app(make_preview(), host="0.0.0.0", port=PORT)
         return
+    import admin
     dp = Dispatcher()
+    dp.include_router(admin.router)     # avval egasining buyruqlari, keyin mijozniki
     dp.include_router(router)
     web.run_app(make_app(Bot(TOKEN, default=DefaultBotProperties(parse_mode="HTML")), dp), host="0.0.0.0", port=PORT)
 

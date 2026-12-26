@@ -5,6 +5,7 @@ Bitta Python dastur: botni ham, uning ichida ochiladigan do'konni ham ishlatadi.
 | Fayl | Nima uchun |
 |---|---|
 | `main.py` | bot, buyurtma qabul qilish, holat tugmalari |
+| `admin.py`, `web/admin.html` | egasi uchun boshqaruv: botdagi `/admin` va saytdagi panel, zaxira, eslatma |
 | `products.json` | brend, mahsulot, porsiya, narx, filiallar, yetkazish, bayram banneri |
 | `web/index.html` | mini app ko'rinishi |
 | `web/lib/` | xarita kutubxonasi (Leaflet) |
@@ -34,6 +35,7 @@ Bu qilinmaguncha mini app buyurtma qabul qilmaydi va buni mijozga aytadi.
 - `/til`: tilni o'zgartirish
 - `/buyurtmalar`: mijozning oxirgi 5 ta buyurtmasi
 - `/id`: chat raqami
+- `/admin`: do'konni boshqarish (faqat egasi)
 - `/bugun`: bugun topshiriladigan buyurtmalar (faqat do'kon chatida)
 
 Mijoz birinchi `/start` da telefon raqamini tugma orqali tasdiqlaydi, keyin xohlasa joylashuvini yuboradi.
@@ -47,7 +49,17 @@ Guruhda shu tugmalarni guruhdagi har kim bosa oladi.
 START bosilishidan oldin ko'rinadigan tavsif va buyruqlar ro'yxati `main.py` dagi `ABOUT`, `SHORT`, `COMMANDS` dan olinadi.
 Server ishga tushganda ularni Telegramga o'zi yuboradi, BotFather'da yozish shart emas.
 
-## Narx yoki mahsulotni o'zgartirish
+## Boshqaruv paneli
+Botga `/admin` yozing. Botning o'zida buyurtma, narx, surat, «tugadi», yopiq kun va hisobot bor.
+«Qulay panelni ochish» tugmasi saytdagi to'liq panelni ochadi (`/admin` sahifasi, faqat Telegram ichida).
+
+- Kim kira oladi: `ADMIN_CHAT_ID` dagi odam. U guruh bo'lsa, guruh administratorlari. Yana odam qo'shish: `ADMIN_IDS` ga raqamlarini vergul bilan yozing.
+- 15 daqiqa javobsiz qolgan buyurtma va ertalab bugungi ro'yxat do'kon chatiga eslatiladi (8:00 dan 22:00 gacha).
+- **Zaxira:** narx, tort va buyurtmalar `zaxira.db` fayli bo'lib do'kon chatiga qadaladi va o'zi yangilanadi. Server bo'sh baza bilan yonsa, bot shundan tiklanadi.
+  Faylni o'chirmang, qadog'ini yechmang va ustidan boshqa xabar qadamang. Ichida mijozlar telefoni bor. Guruhda botga «Xabarlarni qadash» huquqini bering.
+- Panelda biror narsa saqlangach, ma'lumot bazadan olinadi va `products.json` dagi keyingi o'zgarishlar ko'rinmaydi.
+
+## Narx yoki mahsulotni faylda o'zgartirish
 `products.json` ni tahrirlang va GitHub'ga yuklang. Narxni server shu fayldan oladi, mijoz uni o'zgartira olmaydi.
 
 | Nima | `products.json` da qayerda |
@@ -78,9 +90,8 @@ Yangi mahsulot `id` si `napoleon` bo'lsa, suratlari `web/img/napoleona.webp` va 
 ## Bilib qo'ying
 - Bepul Render 15 daqiqa murojaat bo'lmasa uxlaydi. Bot uxlamasligi uchun har 10 daqiqada o'z `/health` manziliga so'rov yuboradi (`PING_MINUTES=0` o'chiradi).
 - Render oyiga 750 bepul soat beradi. Uxlamaydigan bitta bot 744 soatgacha oladi, shuning uchun shu akkauntda ikkinchi bepul xizmat ishlasa, soat yetmaydi va oy oxirigacha hammasi to'xtaydi.
-- Bepul rejada `orders.db` qayta ishga tushganda o'chadi, ya'ni `/buyurtmalar` va `/bugun` ro'yxati tozalanadi, mijozlar raqamini qayta tasdiqlaydi.
-  Buyurtmalar do'kon chatida qoladi va tugmalar ishlayveradi. Haqiqiy savdo uchun doimiy diskli pullik reja oling
-  va `DB_PATH` ga diskdagi yo'lni yozing.
+- Bepul rejada `orders.db` qayta ishga tushganda o'chadi, bot uni chatdagi zaxiradan tiklaydi. Oxirgi bir necha soniyadagi o'zgarish yo'qolishi mumkin.
+  Haqiqiy savdo uchun doimiy diskli pullik reja oling va `DB_PATH` ga diskdagi yo'lni yozing.
 - Onlayn to'lov `PAYMENT_TOKEN` yozilmaguncha ko'rinmaydi, naqd va karta (olganda) ishlayveradi.
   Tokenni olish: @BotFather → `/mybots` → bot → **Payments** → ro'yxatdagi Click yoki Payme. Avval ular bilan shartnoma kerak.
 - Onlayn buyurtma do'konga pul to'langach boradi. 30 daqiqada to'lanmasa, bekor bo'ladi.

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+<title>Do‘kon boshqaruvi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f3f3ee;--card:#fff;--ink:#14281f;--soft:#56665d;--line:#dcdccf;--pine:#143d2d;--pale:#e6f0e9;--rose:#b3264a;--rosy:#f8e4e8;--amber:#fdf0d2}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.15;letter-spacing:-.015em}h2{font-size:18px;line-height:1.25}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+main{max-width:1080px;margin:auto;padding:16px 16px 30px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:14px}
+.mut{color:var(--soft);font-size:15px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{min-height:46px;padding:8px 16px;border:0;border-radius:12px;font-weight:600;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;background:var(--pine);color:#fff}
+.btn.o{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.r{background:var(--card);color:var(--rose);box-shadow:inset 0 0 0 1px #e3b9c3}.btn.w{width:100%}.btn:active{filter:brightness(.92)}.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}.card>h2{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;align-items:start}.grid>.card{margin:0}
+/* bo'limlar */
+.seg{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:3px 16px;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}.seg button[aria-pressed=true]{background:var(--pine);color:#fff;box-shadow:none}
+.seg b{display:inline-block;min-width:22px;margin-left:7px;padding:0 6px;border-radius:7px;background:var(--pale);color:var(--ink);font-size:14px;text-align:center}.seg .hot b{background:var(--rose);color:#fff}
+#nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+#nav button{position:relative;flex:1;max-width:160px;min-height:56px;border:0;border-radius:14px;background:none;color:var(--soft);font-size:13px;font-weight:600;display:grid;justify-items:center;align-content:center;gap:3px}
+#nav [aria-current]{background:var(--pale);color:var(--pine)}#nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nav b{position:absolute;top:3px;left:calc(50% + 6px);min-width:20px;padding:0 5px;border-radius:10px;background:var(--rose);color:#fff;font-size:12px;line-height:20px}
+/* buyurtma */
+.tp{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tp .num{font-size:18px;font-weight:700}
+.tag{display:inline-block;padding:3px 9px;border-radius:8px;background:var(--pale);font-size:14px;font-weight:600;margin:0 4px 4px 0}.tag.new{background:var(--amber)}.tag.bad{background:var(--rosy);color:#8c1a37}
+.its{list-style:none;margin:10px 0;padding:10px 0;border-block:1px solid var(--line)}.its li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.its small{display:block;color:var(--soft);font-size:14px}
+.kv{display:grid;gap:4px;margin-bottom:12px;overflow-wrap:anywhere}.say{background:var(--amber);border-radius:10px;padding:8px 11px;margin-bottom:10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .full{grid-column:1/-1}
+/* tort */
+.gd{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center}.gd img{width:76px;height:76px;border-radius:12px;object-fit:cover;background:var(--pale)}.gd.off img{filter:grayscale(1);opacity:.6}
+.gf{display:flex;gap:8px;margin-top:12px}.gf .btn{flex:1}.gf .sq{flex:0 0 46px;padding:0;font-size:19px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:52px;padding:6px 0;border:0;background:none;text-align:left}.sw>span:first-child{flex:1}.sw small{display:block;color:var(--soft);font-size:14px}
+.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:#b9c2bb;position:relative;transition:.15s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}.sw[aria-checked=true] i{background:#1f7a50}.sw[aria-checked=true] i::after{left:23px}
+/* forma */
+label.f{display:block;font-weight:600;font-size:15px;margin-top:14px}label.f:first-child{margin-top:0}.two label.f{margin-top:14px}
+.in{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px 13px;border:1px solid #c6cdbf;border-radius:12px;background:#fff;font-weight:400;font-size:16px}textarea.in{min-height:78px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px;gap:8px;margin-bottom:8px}.sz .in{margin:0}
+.ph{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph label{position:relative;display:grid;place-items:center;text-align:center;aspect-ratio:1.2;border:2px dashed #b9c2b2;border-radius:14px;overflow:hidden;font-weight:600;font-size:15px;color:var(--soft);cursor:pointer;padding:8px}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ph span{position:relative}.ph img+span{align-self:end;padding:3px 10px;border-radius:8px;background:#fff;color:var(--ink)}.ph input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.chs{display:flex;flex-wrap:wrap;gap:8px}.chs button{min-height:44px;padding:0 13px;border:0;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;display:flex;align-items:center;gap:7px}.chs button[aria-pressed=true]{background:var(--pine);color:#fff;box-shadow:none}
+.dot{width:16px;height:16px;border-radius:5px;border:1px solid rgba(20,40,31,.3);flex:none}.ly{display:grid;gap:6px;margin-bottom:12px}.ly div{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 12px;border-radius:11px;background:var(--bg)}.ly span{flex:1}.ly button{width:44px;height:44px;border:0;background:none;font-size:20px}
+details>summary{min-height:46px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.save{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:3;padding-top:6px}.save .btn{min-height:52px;box-shadow:0 8px 18px -8px rgba(20,61,45,.7)}
+/* kunlar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal>span{text-align:center;font-size:13px;color:var(--soft)}.cal button{min-height:52px;padding:2px;border:0;border-radius:10px;background:var(--pale);font-weight:600;line-height:1.1}.cal small{display:block;font-size:11px;font-weight:500}.cal .pickup{background:var(--amber)}.cal .closed{background:var(--rosy);color:#8c1a37;text-decoration:line-through}.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px}.key i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+/* hisobot */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:12px}.kpi .card{margin:0}.kpi .card{padding:14px}.kpi b{display:block;font-size:19px;line-height:1.3}
+.bars{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line)}.bars button{flex:1;height:100%;padding:0;border:0;background:none;display:flex;align-items:flex-end;justify-content:center}.bars i{display:block;width:100%;max-width:38px;background:#2c7a57;border-radius:4px 4px 0 0}.bars button[aria-pressed=true] i,.bars button:hover i{background:var(--pine)}.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:5px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:500}th{font-size:14px;color:var(--soft)}td:first-child,th:first-child{text-align:left}tr:last-child td{border:0}td+td,th+th{padding-left:14px}
+.none{text-align:center;padding:44px 16px;color:var(--soft)}.none b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}.warn{background:var(--amber);border-radius:14px;padding:13px 15px;margin-bottom:12px}
+#toast{position:fixed;z-index:30;left:50%;top:calc(14px + env(safe-area-inset-top,0px));translate:-50% -140px;width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;transition:.2s;pointer-events:none}#toast.on{translate:-50% 0}#toast.bad{background:#8c1a37}
+dialog{width:min(440px,calc(100% - 32px));border:0;border-radius:18px;padding:20px;color:var(--ink)}dialog::backdrop{background:rgba(15,30,23,.5)}dialog h2{margin-bottom:6px}dialog .acts{margin-top:16px}
+#map{height:300px;border-radius:14px;overflow:hidden;isolation:isolate;background:var(--line)}.mw{position:relative}.pin{position:absolute;z-index:500;left:50%;top:50%;width:34px;translate:-50% -100%;pointer-events:none}.leaflet-container{font:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="view"><p class="none">Yuklanmoqda…</p></main>
+<nav id="nav" aria-label="Bo‘limlar" hidden></nav>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<script>
+const T=window.Telegram&&Telegram.WebApp,$=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const num=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'\u00a0'),so=n=>num(n)+'\u00a0so‘m';
+const MON='yan fev mar apr may iyn iyl avg sen okt noy dek'.split(' '),WD='Du Se Cho Pay Ju Sha Yak'.split(' ');
+const dt=s=>new Date(s.slice(0,10)+'T00:00:00Z'),iso=d=>d.toISOString().slice(0,10),plus=(s,n)=>{const d=dt(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)},nice=s=>`${dt(s).getUTCDate()}-${MON[dt(s).getUTCMonth()]}`,wd=s=>(dt(s).getUTCDay()+6)%7;
+const img=(g,n='photo')=>g.photo?g[n]?`photo/${g[n]}.jpg`:'':`img/${g.id}${n=='photo'?'a':'b'}.webp`;
+const ST={new:'Yangi',ok:'Qabul qilindi',ready:'Tayyor',way:'Yo‘lda',done:'Topshirildi',no:'Rad etildi',wait:'To‘lov kutilmoqda',exp:'To‘lanmagan'};
+const PAY={cash:'Naqd, olganda',card:'Karta, olganda',online:'Onlayn'};
+const LAY={biskvit:['Oq biskvit','Белый бисквит','#e9b765'],qizil:['Qizil biskvit','Красный бисквит','#a51c25'],shoko:['Shokoladli biskvit','Шоколадный бисквит','#5b3322'],krem:['Klassik krem','Классический крем','#fff4e2'],oqkrem:['Krem-chiz','Крем-чиз','#fffdf8'],kakao:['Kakao krem','Крем с какао','#8a5236'],malina:['Malina','Малина','#c22a51'],qulupnay:['Qulupnay','Клубника','#e2475a'],banan:['Banan','Банан','#f7e3a4'],glazur:['Shokoladli glazur','Шоколадная глазурь','#37190f']};
+let D=null,tab='orders',seg='new',find='',ed=null,brs=null,rep=null,repDays=7,pick=-1,known=null,busy=false,map=null;
+
+const say=(m,bad)=>{const t=$('toast');t.textContent=m;t.className=bad?'on bad':'on';clearTimeout(say.t);say.t=setTimeout(()=>t.className='',bad?4500:2200)};
+const buzz=k=>{try{T?.HapticFeedback?.notificationOccurred?.(k)}catch{}};
+async function call(act,b={}){let r;try{r=await fetch('api/admin/'+act,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:T?.initData||'',...b})})}catch{throw Error('Internet uzildi. Qayta urinib ko‘ring.')}
+ const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(r.status==401?'Oynani yopib, botdan qaytadan oching.':d.error||'Bajarilmadi. Qayta urinib ko‘ring.');e.code=r.status;e.id=d.id;throw e}return d}
+/* o'zgartirish: javobda yangi ma'lumot to'liq qaytadi */
+async function act(name,b,ok){if(busy)return;busy=true;document.body.style.cursor='progress';try{const d=await call(name,b);D=d;known=new Set(d.orders.map(o=>o.id));buzz('success');if(ok!==0)say(ok||d.told||'Saqlandi');return d}catch(e){buzz('error');say(e.message,1);return null}finally{busy=false;document.body.style.cursor=''}}
+
+/* ---------- buyurtmalar ---------- */
+const live=o=>!['no','wait','exp','done'].includes(o.status);
+const SEG={new:['Yangi',o=>o.status=='new'],today:['Bugun',o=>live(o)&&o.day==D.today],tom:['Ertaga',o=>live(o)&&o.day==plus(D.today,1)],next:['Keyinroq',o=>live(o)&&o.day>plus(D.today,1)],late:['Kechikkan',o=>live(o)&&o.status!='new'&&o.day<D.today],old:['Tugagan',o=>!live(o)]};
+const NEXT=o=>({new:['ok','Qabul qilish'],ok:['ready','Tayyor bo‘ldi'],ready:'fee'in o?['way','Yo‘lga chiqdi']:['done','Topshirildi'],way:['done','Topshirildi']})[o.status];
+const ago=o=>{const m=Math.round((Date.now()-new Date(o.created))/6e4);return m<1?'hozir':m<60?m+' daqiqa oldin':m<1440?Math.floor(m/60)+' soat oldin':nice(o.created)};
+const line=i=>`<li><span>${esc(i.name)} × ${i.q}${i.options.length||i.text?`<small>${esc(i.options.map(x=>x.name).join(', '))}${i.text?` «${esc(i.text)}»`:''}</small>`:''}</span><span class="num">${num(i.sum)}</span></li>`;
+function card(o){const n=NEXT(o),dl='fee'in o,p=o.phone.replace(/[^\d+]/g,'');return`<article class="card" data-o="${esc(o.id)}"><div class="tp"><h2>№${esc(o.id)}</h2><span class="num">${so(o.total)}</span></div>
+<p style="margin:6px 0 8px"><span class="tag ${o.status=='new'?'new':live(o)||o.status=='done'?'':'bad'}">${ST[o.status]}</span>${o.paid?'<span class="tag">✓ To‘langan</span>':''}<span class="mut">${ago(o)}</span></p>
+<p><b>${o.day==D.today?'Bugun':o.day==plus(D.today,1)?'Ertaga':nice(o.day)+', '+WD[wd(o.day)]}, ${esc(o.hour||'kun bo‘yi')}</b> · ${dl?'yetkazish':'olib ketish'}</p>
+<ul class="its">${o.items.map(line).join('')}${dl?`<li><span>Yetkazish, ${o.km} km</span><span class="num">${o.fee?num(o.fee):'bepul'}</span></li>`:''}</ul>
+${o.note?`<p class="say">💬 ${esc(o.note)}</p>`:''}<div class="kv"><span>👤 ${esc(o.name)}</span><span>📞 ${esc(o.phone)}${o.phone2?', '+esc(o.phone2):''}</span><span>${dl?'📍 '+esc(o.address):'🏪 '+esc(o.branch.name)}</span>${o.cnote?`<span>🚗 ${esc(o.cnote)}</span>`:''}<span>💳 ${PAY[o.pay]}</span></div>
+<div class="acts">${n?`<button class="btn full" data-a="st" data-v="${esc(o.id)}" data-k="${n[0]}">${n[1]}</button>`:''}<a class="btn o" href="tel:${esc(p)}">Qo‘ng‘iroq</a><button class="btn o" data-a="write" data-v="${esc(o.id)}">Botda yozish</button>${dl?`<a class="btn o" target="_blank" rel="noopener" href="https://yandex.uz/maps/?pt=${o.lng},${o.lat}&z=17&l=map">Xarita</a>`:''}<button class="btn ${o.status=='new'?'r':'o'} ${dl?'':'full'}" data-a="${o.status=='new'?'no':'more'}" data-v="${esc(o.id)}">${o.status=='new'?'Rad etish':'Holatini o‘zgartirish'}</button></div></article>`}
+const V={
+orders(){const q=find.toLowerCase().trim(),hit=o=>(o.id+' '+o.name+' '+o.phone+' '+(o.phone2||'')).toLowerCase().replace(/\s/g,'').includes(q.replace(/\s/g,''));
+ const cnt=k=>D.orders.filter(SEG[k][1]).length;if(seg=='late'&&!cnt('late'))seg='new';
+ let l=D.orders.filter(q?hit:SEG[seg][1]);if(!q&&seg!='old')l=[...l].sort((a,b)=>seg=='new'?a.created.localeCompare(b.created):(a.day+a.hour).localeCompare(b.day+b.hour));
+ const bake={};if(!q&&(seg=='today'||seg=='tom'))l.forEach(o=>o.items.forEach(i=>{const k=i.name+(i.size&&i.options[0]?', '+i.options[0].name:'');bake[k]=(bake[k]||0)+i.q}));
+ return`<div class="hd"><h1>Buyurtmalar</h1><button class="btn o" data-a="reload">Yangilash</button></div>${D.shop.paused?'<p class="warn"><b>Buyurtma qabul qilish to‘xtatilgan.</b> Yoqish: «Sozlama» bo‘limida.</p>':''}
+ <input class="in" id="find" type="search" value="${esc(find)}" placeholder="Raqam, ism yoki telefon" aria-label="Buyurtma qidirish" style="margin:0 0 12px">
+ ${q?'':`<div class="seg">${Object.keys(SEG).filter(k=>k!='late'||cnt(k)).map(k=>`<button data-a="seg" data-v="${k}" aria-pressed="${seg==k}" class="${(k=='new'||k=='late')&&cnt(k)?'hot':''}">${SEG[k][0]}${k!='old'?`<b>${cnt(k)}</b>`:''}</button>`).join('')}</div>`}
+ ${Object.keys(bake).length?`<section class="card"><h2>Tayyorlash kerak</h2><table>${Object.entries(bake).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num"><b>${v} ta</b></td></tr>`).join('')}</table></section>`:''}
+ <div class="grid">${l.slice(0,80).map(card).join('')}</div>${l.length?l.length>80?'<p class="none">Oxirgi 80 tasi ko‘rsatildi. Qolganini qidiruvdan toping.</p>':'':`<p class="none">${q?'<b>Topilmadi</b>Raqam yoki telefonni tekshiring.':seg=='new'?'<b>Javob kutayotgan buyurtma yo‘q</b>Yangisi tushsa, shu yerda va Telegramda ko‘rinadi.':'<b>Hozircha yo‘q</b>'}</p>`}`},
+
+/* ---------- tortlar ---------- */
+goods(){if(ed)return form();return`<div class="hd"><h1>Tortlar</h1><button class="btn" data-a="new">+ Qo‘shish</button></div>${D.shop.cats.filter(c=>c.id!='all').map(c=>{const l=D.shop.goods.filter(g=>g.cat==c.id);return l.length?`<h2 style="margin:18px 0 10px">${esc(c.name)}</h2><div class="grid">${l.map((g,i)=>`<article class="card"><div class="gd ${g.off?'off':''}"><img src="${img(g)}" alt="" loading="lazy"><div><h2>${esc(g.name)}</h2><p class="num">${g.sizes?so(Math.min(...g.sizes.map(s=>s.price)))+'dan':so(g.price)}</p></div></div>
+ <button class="sw" role="switch" aria-checked="${!g.off}" data-a="off" data-v="${g.id}" style="margin-top:8px"><span>${g.off?'Tugagan':'Sotuvda'}</span><i></i></button>
+ <div class="gf" style="margin-top:4px"><button class="btn o" data-a="edit" data-v="${g.id}">O‘zgartirish</button><button class="btn o sq" data-a="up" data-v="${g.id}" aria-label="${esc(g.name)}: yuqoriga" ${i?'':'disabled'}>↑</button><button class="btn o sq" data-a="down" data-v="${g.id}" aria-label="${esc(g.name)}: pastga" ${i<l.length-1?'':'disabled'}>↓</button></div></article>`).join('')}</div>`:''}).join('')||'<p class="none"><b>Do‘kon bo‘sh</b>Birinchi tortni qo‘shing.</p>'}`},
+
+/* ---------- hisobot ---------- */
+report(){const h=`<div class="hd"><h1>Hisobot</h1><button class="btn o" data-a="sheet">Excel fayl</button></div><div class="seg">${[[1,'Bugun'],[7,'7 kun'],[30,'30 kun'],[90,'90 kun']].map(x=>`<button data-a="days" data-v="${x[0]}" aria-pressed="${repDays==x[0]}">${x[1]}</button>`).join('')}</div>`;
+ if(!rep)return h+'<p class="none">Hisoblanmoqda…</p>';
+ const mx=Math.max(1,...rep.per.map(p=>p[2])),p=rep.per[pick]||null;
+ return h+`<div class="kpi"><div class="card"><span class="mut">Savdo</span><b class="num">${so(rep.total)}</b></div><div class="card"><span class="mut">Buyurtmalar</span><b>${rep.count} ta</b></div><div class="card"><span class="mut">O‘rtacha buyurtma</span><b class="num">${so(rep.avg)}</b></div><div class="card"><span class="mut">Rad etilgan</span><b>${rep.refused} ta</b></div></div>
+ ${rep.days>1?`<section class="card"><h2>Kunlik savdo</h2><p class="mut" id="pt" style="margin:-8px 0 10px">${p?`${nice(p[0])}: ${so(p[2])}, ${p[1]} ta buyurtma`:'Kunni bossangiz, summasi chiqadi.'}</p><div class="bars">${rep.per.map((x,i)=>`<button data-a="bar" data-v="${i}" aria-pressed="${pick==i}" aria-label="${nice(x[0])}: ${so(x[2])}" title="${nice(x[0])}: ${so(x[2])}"><i style="height:${x[2]?Math.max(2,x[2]/mx*100):0}%"></i></button>`).join('')}</div><div class="ax"><span>${nice(rep.per[0][0])}</span><span>${nice(rep.per.at(-1)[0])}</span></div></section>`:''}
+ <section class="card"><h2>Eng ko‘p olingan</h2>${rep.goods.length?`<table><tr><th>Nomi</th><th>Soni</th><th>Summa</th></tr>${rep.goods.map(g=>`<tr><td>${esc(g[0])}</td><td class="num">${g[1]}</td><td class="num">${num(g[2])}</td></tr>`).join('')}</table>`:'<p class="mut">Bu davrda buyurtma yo‘q.</p>'}</section><p class="mut">Shu kunlarda tushgan buyurtmalar bo‘yicha. Rad etilgan va to‘lanmaganlar qo‘shilmagan.</p>`},
+
+/* ---------- sozlama ---------- */
+set(){const s=D.shop,d=s.delivery,z=(d.zones||[]).length,x=s.season,pad=wd(D.days[0][0]);brs??=structuredClone(s.branches);
+ return`<div class="hd"><h1>Sozlama</h1></div><div class="grid"><div>
+ <section class="card"><button class="sw" role="switch" aria-checked="${!s.paused}" data-a="pause"><span><b>Buyurtma qabul qilish</b><small>${s.paused?'To‘xtatilgan: mijoz faqat vitrinani ko‘radi':'Yoqilgan. Ish ko‘p bo‘lsa, vaqtincha to‘xtating'}</small></span><i></i></button></section>
+ <section class="card"><h2>Ish kunlari</h2><p class="mut" style="margin:-6px 0 12px">Kunni bossangiz, holati almashadi.</p><div class="cal">${WD.map(w=>`<span>${w}</span>`).join('')}${'<span></span>'.repeat(pad)}${D.days.map(([k,v])=>`<button class="${v}" data-a="day" data-v="${k}" data-k="${v}" aria-label="${nice(k)}: ${{open:'ochiq',pickup:'faqat olib ketish',closed:'yopiq'}[v]}">${dt(k).getUTCDate()}<small>${MON[dt(k).getUTCMonth()]}</small></button>`).join('')}</div><div class="key"><span><i style="background:var(--pale)"></i>ochiq</span><span><i style="background:var(--amber)"></i>faqat olib ketish</span><span><i style="background:var(--rosy)"></i>yopiq</span></div></section>
+ <section class="card"><h2>Topshirish soatlari</h2><div class="chs">${[...new Set([...Array.from({length:15},(_,i)=>String(i+8).padStart(2,'0')+':00'),...s.hours])].sort().map(h=>`<button data-a="hour" data-v="${h}" aria-pressed="${s.hours.includes(h)}">${h}</button>`).join('')}</div></section></div><div>
+ <form class="card" data-s="delivery"><h2>Yetkazish narxi</h2>${z?`<p class="mut">Belgilangan hududda bepul: ${esc(d.zones.map(x=>x.name).join(', '))}. Tashqarisida har km uchun pullik.</p>`:''}<label class="f">Har km uchun, so‘m<input class="in" name="per_km" inputmode="numeric" data-money value="${num(d.per_km)}" required></label>${z?'':`<label class="f">Necha km gacha bepul<input class="in" name="free_km" type="number" min="0" step="any" value="${d.free_km}" required></label>`}<label class="f">Eng uzoq masofa, km<input class="in" name="max_km" type="number" min="1" step="any" value="${d.max_km}" required></label><button class="btn w" style="margin-top:14px">Saqlash</button></form>
+ <form class="card" data-s="brand"><h2>Do‘kon nomi</h2><input class="in" name="brand" value="${esc(s.brand)}" maxlength="40" required aria-label="Do‘kon nomi"><button class="sw" type="button" role="switch" aria-checked="${!!s.phone2_required}" data-a="phone2" style="margin-top:8px"><span>Ikkinchi telefon majburiy<small>Mijoz javob bermasa, qo‘ng‘iroq qilish uchun</small></span><i></i></button><button class="btn w" style="margin-top:8px">Saqlash</button></form>
+ <form class="card" data-s="season"><h2>Bosh sahifadagi banner</h2><label class="f">Sarlavha<input class="in" name="title" maxlength="50" value="${esc(x?.title)}" required></label><label class="f">Matn<textarea class="in" name="text" maxlength="120">${esc(x?.text)}</textarea></label><div class="two"><label class="f">Ruscha sarlavha<input class="in" name="title_ru" maxlength="50" value="${esc(x?.title_ru)}"></label><label class="f">Ruscha matn<input class="in" name="text_ru" maxlength="120" value="${esc(x?.text_ru)}"></label></div><label class="f">Qaysi kungacha turadi<input class="in" name="until" type="date" min="${D.today}" value="${esc(x?.until)}" required></label><div class="acts" style="margin-top:14px"><button class="btn ${x?'':'full'}">Saqlash</button>${x?'<button class="btn r" type="button" data-a="noseason">Olib tashlash</button>':''}</div></form></div></div>
+ <h2 style="margin:20px 0 10px">Filiallar</h2><div class="grid">${brs.map((b,i)=>`<section class="card"><label class="f">Nomi<input class="in" data-b="${i}.name" maxlength="60" value="${esc(b.name)}"></label><label class="f">Manzil<input class="in" data-b="${i}.address" maxlength="150" value="${esc(b.address)}"></label><label class="f">Telefon<input class="in" type="tel" data-b="${i}.phone" maxlength="25" value="${esc(b.phone)}"></label><div class="two"><label class="f">Ochiladi<input class="in" type="time" data-b="${i}.open" value="${esc(b.open)}"></label><label class="f">Yopiladi<input class="in" type="time" data-b="${i}.close" value="${esc(b.close)}"></label></div><details><summary>Ruscha nomi va manzili</summary><label class="f">Nomi<input class="in" data-b="${i}.name_ru" maxlength="60" value="${esc(b.name_ru)}"></label><label class="f">Manzil<input class="in" data-b="${i}.address_ru" maxlength="150" value="${esc(b.address_ru)}"></label></details><div class="acts" style="margin-top:10px"><button class="btn o ${brs.length>1?'':'full'}" data-a="spot" data-v="${i}">Xaritadagi joyi</button>${brs.length>1?`<button class="btn r" data-a="delb" data-v="${i}">O‘chirish</button>`:''}</div></section>`).join('')}</div><div class="acts" style="margin-top:12px"><button class="btn o" data-a="addb">+ Filial qo‘shish</button><button class="btn" data-a="saveb">Filiallarni saqlash</button></div>`}
+};
+
+/* ---------- tort formasi ---------- */
+function form(){const g=ed;return`<div class="hd"><h1>${g.id?'Tortni o‘zgartirish':'Yangi tort'}</h1><button class="btn o" data-a="close">Yopish</button></div><div class="grid"><div>
+<section class="card"><h2>Surat</h2><div class="ph">${[['img','photo','Asosiy surat'],['img2','photo2','Ikkinchi surat (ixtiyoriy)']].map(([k,f,l])=>{const s=g[k]||(f=='photo2'&&g.img||!g.id?'':img(g,f));return`<label>${s?`<img src="${s}" alt=""><span>Almashtirish</span>`:`<span>+ ${l}</span>`}<input type="file" accept="image/*" data-p="${k}" aria-label="${l}"></label>`}).join('')}</div></section>
+<section class="card"><label class="f">Nomi<input class="in" data-g="name" maxlength="60" value="${esc(g.name)}" placeholder="Masalan: Napoleon"></label><label class="f">Qisqa tavsif<input class="in" data-g="about" maxlength="200" value="${esc(g.about)}" placeholder="Masalan: Yumshoq qatlamli, vanil krem"></label><label class="f">Ichida nima bor<textarea class="in" data-g="inside" maxlength="200" placeholder="Tarkibini to‘liq yozing: allergiyasi bor mijoz shunga qaraydi">${esc(g.inside)}</textarea></label><p style="font-weight:600;font-size:15px;margin:14px 0 6px">Bo‘lim</p><div class="chs">${D.shop.cats.filter(c=>c.id!='all').map(c=>`<button data-a="cat" data-v="${c.id}" aria-pressed="${g.cat==c.id}">${esc(c.name)}</button>`).join('')}</div>
+<details style="margin-top:10px"><summary>Ruscha matnlar</summary><p class="mut">Bo‘sh qolsa, ruscha oynada o‘zbekchasi chiqadi.</p>${[['name_ru','Nomi'],['about_ru','Tavsif'],['inside_ru','Ichida nima bor']].map(x=>`<label class="f">${x[1]}<input class="in" data-g="${x[0]}" maxlength="200" value="${esc(g[x[0]])}"></label>`).join('')}</details></section></div><div>
+<section class="card"><h2>Narx</h2>${g.sizes.length?g.sizes.map((s,i)=>`<div class="sz"><input class="in" data-z="${i}.name" maxlength="40" value="${esc(s.name)}" placeholder="6 kishilik" aria-label="${i+1}-o‘lcham nomi"><input class="in" data-z="${i}.price" data-money inputmode="numeric" value="${s.price?num(s.price):''}" placeholder="Narxi" aria-label="${i+1}-o‘lcham narxi, so‘m"><button class="btn o" style="padding:0" data-a="delz" data-v="${i}" aria-label="${i+1}-o‘lchamni olib tashlash">×</button></div>`).join(''):`<label class="f" style="margin-bottom:12px">Bitta narx, so‘m<input class="in" data-g="price" data-money inputmode="numeric" value="${g.price?num(g.price):''}" placeholder="250 000"></label>`}<button class="btn o w" data-a="addz">${g.sizes.length?'+ Yana o‘lcham':'O‘lchamlarga bo‘lish (6, 8, 10 kishilik)'}</button></section>
+<section class="card"><h2>Tort kesimi</h2><p class="mut" style="margin:-6px 0 12px">Mijoz tort ichini chizmada ko‘radi. Qatlamlarni tepadan pastga qarab bosing.</p>${g.layers.length?`<div class="ly">${g.layers.map((l,i)=>`<div><i class="dot" style="background:${LAY[l.t][2]}"></i><span>${i+1}. ${esc(l.name)}</span><button data-a="dell" data-v="${i}" aria-label="${esc(l.name)}: olib tashlash">×</button></div>`).join('')}</div>`:''}<div class="chs">${Object.entries(LAY).map(([k,l])=>`<button data-a="addl" data-v="${k}"><i class="dot" style="background:${l[2]}"></i>${l[0]}</button>`).join('')}</div></section>
+${g.id?`<button class="btn r w" data-a="del" data-v="${g.id}">Tortni o‘chirish</button>`:''}</div></div><div class="save"><button class="btn w" data-a="saveg">${g.id?'Saqlash':'Do‘konga qo‘shish'}</button></div>`}
+const shrink=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,1100/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);let q=.84,s;do{s=c.toDataURL('image/jpeg',q);q-=.12}while(s.length>9e5&&q>.3);URL.revokeObjectURL(i.src);ok(s)};i.onerror=()=>no();i.src=URL.createObjectURL(f)});
+
+/* ---------- chizish ---------- */
+const IC={orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',goods:'M4 20h16v-7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3zM4 15c2.7 2 5.3 2 8 0s5.3-2 8 0M12 10V6M12 3v.5',report:'M5 20v-7M12 20V5M19 20v-10',set:'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'};
+function paint(top){const sc=document.querySelector('.seg')?.scrollLeft;$('view').innerHTML=V[tab]();$('nav').hidden=false;const n=D.orders.filter(SEG.new[1]).length;
+ $('nav').innerHTML=[['orders','Buyurtmalar'],['goods','Tortlar'],['report','Hisobot'],['set','Sozlama']].map(x=>`<button data-a="tab" data-v="${x[0]}" ${tab==x[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[x[0]]}"/></svg>${x[1]}${x[0]=='orders'&&n?`<b>${n}</b>`:''}</button>`).join('');
+ if(sc&&document.querySelector('.seg'))document.querySelector('.seg').scrollLeft=sc;if(top)scrollTo(0,0);try{T?.initData&&T.BackButton[ed?'show':'hide']()}catch{}}
+const box=h=>{$('dlg').innerHTML=h;$('dlg').showModal()},shut=()=>{$('dlg').close();map?.remove();map=null};
+const sure=(h,p,yes,a,v,k='')=>box(`<h2>${h}</h2><p class="mut">${p}</p><div class="acts"><button class="btn o" data-a="shut">Yo‘q</button><button class="btn r" data-a="${a}" data-v="${esc(v)}" data-k="${k}">${yes}</button></div>`);
+async function loadRep(){rep=null;pick=-1;paint();const want=repDays;try{const r=await call('report',{days:want});if(want==repDays)rep=r}catch(e){say(e.message,1);return}if(tab=='report')paint()}
+const order=v=>D.orders.find(o=>o.id==v);
+async function put(set,ok){if(await act('settings',{set},ok))paint()}
+
+const lib=()=>window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='lib/leaflet.css';document.head.append(c);const s=document.createElement('script');s.src='lib/leaflet.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+const A={
+ tab(v){if(ed&&ed.dirty)return sure('Tort saqlanmagan','Chiqsangiz, yozganlaringiz yo‘qoladi.','Chiqish','leave',v);ed=null;brs=null;tab=v;paint(1);if(v=='report')loadRep()},
+ leave(v){shut();ed=null;brs=null;if(V[v])tab=v;paint(1);if(tab=='report')loadRep()},
+ seg(v){seg=v;paint()},reload(){refresh(1)},
+ async st(v,b){const o=order(v),k=b.dataset.k;if($('dlg').open)shut();if(await act('status',{id:v,key:k}))paint()},
+ no:v=>sure(`№${esc(v)} rad etilsinmi?`,'Mijozga «bajara olmaymiz» degan xabar boradi.','Rad etish','st',v,'no'),
+ more:v=>box(`<h2>№${esc(v)}: holati</h2><p class="mut">Tanlasangiz, mijozga xabar boradi.</p><div class="chs" style="margin-top:14px">${['ok','ready','way','done','no'].map(k=>`<button data-a="st" data-v="${esc(v)}" data-k="${k}" aria-pressed="${order(v).status==k}">${ST[k]}</button>`).join('')}</div><button class="btn o w" style="margin-top:16px" data-a="shut">Yopish</button>`),
+ write:v=>{box(`<h2>${esc(order(v).name)}ga xabar</h2><p class="mut">Bot orqali boradi.</p><textarea class="in" id="msg" maxlength="1000" aria-label="Xabar"></textarea><div class="acts"><button class="btn o" data-a="shut">Yopish</button><button class="btn" data-a="sendmsg" data-v="${esc(v)}">Yuborish</button></div>`);$('msg').focus()},
+ async sendmsg(v){const t=$('msg').value.trim();if(!t)return $('msg').focus();if(await act('write',{id:v,text:t},'Xabar yuborildi'))shut()},shut,
+ async off(v){const g=D.shop.goods.find(g=>g.id==v);if(await act('off',{id:v,off:!g.off},g.off?'Sotuvga qaytdi':'Tugagan deb belgilandi'))paint()},
+ async up(v){if(await act('move',{id:v,up:true},0))paint()},async down(v){if(await act('move',{id:v,up:false},0))paint()},
+ new(){ed={name:'',name_ru:'',about:'',about_ru:'',inside:'',inside_ru:'',cat:'tort',price:0,sizes:[],layers:[]};paint(1)},
+ edit(v){const g=structuredClone(D.shop.goods.find(g=>g.id==v));ed={sizes:[],layers:[],price:0,...g};paint(1)},
+ close(){ed.dirty?sure('Tort saqlanmagan','Chiqsangiz, yozganlaringiz yo‘qoladi.','Chiqish','leave','goods'):A.leave0()},leave0(){ed=null;paint(1)},
+ cat(v){ed.cat=v;ed.dirty=1;paint()},addz(){const n=ed.sizes.map(s=>parseInt(s.name)||0);ed.sizes.push({name:`${n.length?Math.max(...n)+2:6} kishilik`,price:n.length?0:ed.price});ed.dirty=1;paint()},delz(v){const[z]=ed.sizes.splice(+v,1);if(!ed.sizes.length)ed.price=z.price;ed.dirty=1;paint()},
+ addl(v){if(ed.layers.length>13)return say('14 ta qatlamdan oshmasin',1);ed.layers.push({t:v,name:LAY[v][0],name_ru:LAY[v][1]});ed.dirty=1;paint()},dell(v){ed.layers.splice(+v,1);ed.dirty=1;paint()},
+ async saveg(){const was=!!ed.id;if(await act('good',{good:ed},was?'Saqlandi, do‘konda darhol ko‘rinadi':'Tort do‘konga qo‘shildi')){ed=null;paint(1)}},
+ del:v=>sure('Tort o‘chirilsinmi?','Qaytarib bo‘lmaydi. Vaqtincha yo‘q bo‘lsa, «Sotuvda» tugmasini o‘chirib qo‘ysangiz bas.','O‘chirish','gone',v),async gone(v){shut();if(await act('delete',{id:v},'O‘chirildi')){ed=null;paint(1)}},
+ days(v){repDays=+v;loadRep()},bar(v){pick=+v;paint()},async sheet(){try{await call('sheet',{days:repDays});say('Fayl botga yuborildi')}catch(e){say(e.message,1)}},
+ pause:()=>put({paused:!D.shop.paused},D.shop.paused?'Buyurtma qabul qilish yoqildi':'Buyurtma qabul qilish to‘xtatildi'),phone2:()=>put({phone2_required:!D.shop.phone2_required}),
+ async day(v,b){if(await act('day',{day:v,state:{open:'pickup',pickup:'closed',closed:'open'}[b.dataset.k]},0))paint()},
+ hour(v){const h=D.shop.hours;put({hours:h.includes(v)?h.filter(x=>x!=v):[...h,v]},0)},noseason:()=>put({season:null},'Banner olib tashlandi'),
+ addb(){brs.push({name:'',name_ru:'',address:'',address_ru:'',phone:'+998',open:'09:00',close:'21:00',lat:brs[0].lat,lng:brs[0].lng});paint()},
+ delb:v=>{const n=brs[+v].name||'Yangi filial';sure(`«${esc(n)}» o‘chirilsinmi?`,'Keyin «Filiallarni saqlash» ni bosing.','O‘chirish','goneb',v)},goneb(v){shut();brs.splice(+v,1);paint()},
+ async saveb(){if(await act('settings',{set:{branches:brs}},'Filiallar saqlandi')){brs=null;paint()}},
+ async spot(v){const b=brs[+v];box(`<h2>${esc(b.name||'Yangi filial')}</h2><p class="mut" style="margin-bottom:10px">Xaritani surib, belgini do‘kon ustiga qo‘ying.</p><div class="mw"><div id="map"></div><svg class="pin" viewBox="0 0 38 46" aria-hidden="true"><path d="M19 45C9 33 3 26 3 18a16 16 0 0 1 32 0c0 8-6 15-16 27z" fill="#b3264a" stroke="#fff" stroke-width="2"/><circle cx="19" cy="18" r="6" fill="#fff"/></svg></div><div class="acts"><button class="btn o" data-a="shut">Yopish</button><button class="btn" data-a="spotok" data-v="${v}">Shu joy</button></div>`);
+  try{await lib()}catch{return say('Xarita ochilmadi. Internetni tekshiring.',1)}if(!$('map'))return;map=L.map('map').setView([b.lat,b.lng],15);map.attributionControl.setPrefix('');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)},
+ spotok(v){if(!map)return;const c=map.getCenter();brs[+v].lat=+c.lat.toFixed(6);brs[+v].lng=+c.lng.toFixed(6);shut();say('Endi «Filiallarni saqlash» ni bosing')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b.dataset.v,b)});
+const cash=e=>{const n=e.value.replace(/\D/g,'').slice(0,9);e.value=n?num(+n):'';return+n};
+document.addEventListener('input',e=>{const t=e.target,x=t.dataset;const v='money'in x?cash(t):t.value;
+ if(x.g){ed[x.g]=v;ed.dirty=1}if(x.z){const[i,k]=x.z.split('.');ed.sizes[i][k]=v;ed.dirty=1}if(x.b){const[i,k]=x.b.split('.');brs[i][k]=v}
+ if(t.id=='find'){find=t.value;paint();const f=$('find');f.focus();f.setSelectionRange(find.length,find.length)}});
+document.addEventListener('change',async e=>{const k=e.target.dataset?.p,f=e.target.files?.[0];if(!k||!f)return;try{ed[k]=await shrink(f);ed.dirty=1;paint()}catch{say('Rasm ochilmadi. Boshqasini tanlang.',1)}});
+document.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.s,o=Object.fromEntries(new FormData(e.target));if(k=='delivery')put({delivery:{per_km:+o.per_km.replace(/\D/g,''),max_km:+o.max_km,...('free_km'in o?{free_km:+o.free_km}:{})}});if(k=='brand')put(o);if(k=='season')put({season:o})});
+
+/* yangi buyurtma tushsa, sahifa o'zi yangilanadi */
+async function refresh(hand){if(busy||!hand&&(document.hidden||$('dlg').open))return;try{const d=await call('data');if(busy)return;const fresh=d.orders.filter(o=>o.status=='new'&&known&&!known.has(o.id)).length,same=!hand&&JSON.stringify(d)==JSON.stringify(D);D=d;known=new Set(d.orders.map(o=>o.id));if(fresh){buzz('success');say(`${fresh} ta yangi buyurtma`)}else if(hand)say('Yangilandi');if(!same&&tab=='orders'&&document.activeElement?.id!='find')paint()}catch(e){if(hand)say(e.message,1)}}
+(async()=>{if(T?.initData){T.ready();T.expand();T.disableVerticalSwipes?.();try{T.setHeaderColor('#f3f3ee');T.setBackgroundColor('#f3f3ee')}catch{}T.BackButton.onClick(()=>{if(ed)A.close()})}
+ if(!T?.initData){$('view').innerHTML='<p class="none"><b>Panel Telegram ichida ochiladi</b>Botga /admin yozing va «Qulay panelni ochish» tugmasini bosing. Kompyuterda ham Telegram dasturidan ochsangiz bo‘ladi.</p>';return}
+ try{D=await call('data');known=new Set(D.orders.map(o=>o.id));if(!D.orders.some(SEG.new[1]))seg='today';paint();setInterval(refresh,20000)}
+ catch(e){$('view').innerHTML=`<p class="none"><b>${esc(e.message)}</b>${e.code==403&&e.id?`Do‘kon sizniki bo‘lsa, shu raqamni sozlamaga yozish kerak: ${esc(e.id)}`:'Oynani yopib, qaytadan oching.'}</p>`}})();
+</script>
+</body>
+</html>
