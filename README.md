@@ -58,6 +58,12 @@ Server ishga tushganda ularni Telegramga o'zi yuboradi, BotFather'da yozish shar
 | Ruscha matn | nomi `_ru` bilan tugaydigan maydonlar. Kirillcha o'zi chiqadi |
 | Filiallar | `branches`: manzil, `lat`/`lng` nuqta, ish vaqti, telefon |
 | Yetkazish | `delivery`: `free_km` gacha bepul, keyin har km `per_km` so'm, eng uzog'i `max_km` |
+| Bepul hudud | `delivery.zones`: `points` chegara nuqtalari `[lat, lng]`. Ichida bepul, tashqarida har km `per_km`. `zones` bo'sh bo'lsa, `free_km` ishlaydi |
+| Kun bo'yi yetkazish | `delivery.all_day`: shu kunlari soat so'ralmaydi |
+| Bayram kunlari | `holiday`: `until` gacha faqat `pickup` va `delivery` dagi kunlar ochiq |
+| Qo'shimcha raqam majburiymi | `phone2_required`: `true` yoki `false` |
+| VIP mahsulot | mahsulotda `"vip": true`, bo'limi `"cat": "vip"` |
+| Ichida nima bor | `inside`, `inside_ru` |
 | Yetkazish yo'q kunlar | `delivery.off_dates`: `["2026-12-28"]` |
 | Dam olish kunlari | `closed_dates` |
 | Bayram banneri | `season`. `until` kuni o'zi yo'qoladi |

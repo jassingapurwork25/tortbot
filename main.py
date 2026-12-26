@@ -10,7 +10,6 @@ import json
 import logging
 import math
 import os
-import random
 import re
 import sqlite3
 import time
@@ -148,12 +147,27 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 12742 * math.asin(math.sqrt(h))
 
 
+def inside(lat: float, lng: float, points: list) -> bool:
+    """Nuqta hudud chegarasi ichidami."""
+    ok = False
+    for i, (a, b) in enumerate(points):
+        c, d = points[i - 1]
+        if (a > lat) != (c > lat) and lng < (d - b) * (lat - a) / (c - a) + b:
+            ok = not ok
+    return ok
+
+
 def delivery_price(s: dict, lat: float, lng: float) -> tuple[int, float] | None:
-    """(narx, km) eng yaqin filialdan. Juda uzoq bo'lsa None."""
+    """(narx, km) eng yaqin filialdan. Juda uzoq bo'lsa None. zones bo'lsa, ichida bepul, tashqarida har km pullik."""
     d = s["delivery"]
     km = math.floor(min(distance_km(b["lat"], b["lng"], lat, lng) for b in s["branches"]) * 10 + 0.5) / 10
+    zones = d.get("zones") or []
+    if any(inside(lat, lng, z["points"]) for z in zones):
+        return 0, km
     if km > d["max_km"]:
         return None
+    if zones:
+        return max(1, math.ceil(km)) * d["per_km"], km
     return max(0, math.ceil(round((km - d["free_km"]) * 10) / 10)) * d["per_km"], km
 
 
@@ -200,11 +214,14 @@ def build_order(data: dict) -> dict:
     def text(key: str, limit: int) -> str:
         return str(data.get(key) or "").strip()[:limit]
 
+    s_phone2 = s.get("phone2_required")
     name, phone, phone2 = text("name", 60), text("phone", 25), text("phone2", 25)
     if not name:
         raise BadOrder("Ismingizni yozing.", "Напишите ваше имя.")
     if not 9 <= len(digits(phone)) <= 15:
         raise BadOrder("Telefon raqamingizni to'liq yozing.", "Напишите номер телефона полностью.")
+    if s_phone2 and not phone2:
+        raise BadOrder("Qo'shimcha raqamni ham yozing.", "Напишите второй номер.")
     if phone2 and not 9 <= len(digits(phone2)) <= 15:
         raise BadOrder("Qo'shimcha raqamni to'liq yozing yoki bo'sh qoldiring.",
                        "Напишите второй номер полностью или оставьте пустым.")
@@ -218,12 +235,16 @@ def build_order(data: dict) -> dict:
     delivery = data.get("delivery") is True
     if day.isoformat() in s["closed_dates"] or delivery and day.isoformat() in s["delivery"]["off_dates"]:
         raise BadOrder("Bu kuni buyurtma topshirilmaydi. Boshqa kunni tanlang.", "В этот день заказы не выдаются. Выберите другой день.")
-    hour = text("time", 5)
-    if hour not in s["hours"]:
+    h = s.get("holiday")
+    if h and day.isoformat() <= h["until"] and day.isoformat() not in h["delivery" if delivery else "pickup"]:
+        raise BadOrder("Bayramda bu kuni ishlamaymiz. Ro'yxatdagi kunlardan tanlang.", "В праздники этот день недоступен. Выберите из списка.")
+    all_day = delivery and day.isoformat() in s["delivery"].get("all_day", [])
+    hour = "" if all_day else text("time", 5)      # bo'sh: kun bo'yi yetkaziladi
+    if not all_day and hour not in s["hours"]:
         raise BadOrder("Soatni tanlang.", "Выберите время.")
     o = dict(items=items, name=name, phone=phone, phone2=phone2, day=day.isoformat(), hour=hour, note=text("note", 300))
     if delivery:
-        o["address"] = text("address", 200)
+        o["address"], o["cnote"] = text("address", 200), text("cnote", 150)
         if not o["address"]:
             raise BadOrder("Ko'cha va uyni yozing.", "Напишите улицу и дом.")
         lat, lng = data.get("lat"), data.get("lng")
@@ -281,8 +302,10 @@ def order_text(o: dict, lang: str = "uz", for_shop: bool = False) -> str:
     else:
         place = f"🏪 {escape(named(o['branch'], lang))}: {escape(named(o['branch'], lang, 'address'))}"
     lines += [f"<b>{tr(lang, 'Jami', 'Итого')}: {som(o['total'], lang)}</b>", f"💳 {tr(lang, *PAY[o['pay']])}", "",
-              f"📅 {day:%d.%m.%Y}, {o['hour']}", f"👤 {escape(o['name'])}",
+              f"📅 {day:%d.%m.%Y}, {o['hour'] or tr(lang, "kun bo'yi", 'в течение дня')}", f"👤 {escape(o['name'])}",
               f"📞 {escape(o['phone'])}" + (f", {escape(o['phone2'])}" if o["phone2"] else ""), place]
+    if o.get("cnote"):
+        lines.append(f"🚗 {tr(lang, 'Kuryerga', 'Курьеру')}: {escape(o['cnote'])}")
     if o["note"]:
         lines.append(f"💬 {escape(o['note'])}")
     return "\n".join(lines)
@@ -424,6 +447,10 @@ def page_place(lang: str) -> str:
     s = shop()
     d = s["delivery"]
     lines = [tr(lang, "<b>🚗 Yetkazib berish</b>", "<b>🚗 Доставка</b>"),
+             tr(lang, f"Hudud ichida bepul: {', '.join(z['name'] for z in d['zones'])}. Tashqarisida har km uchun "
+                      f"{som(d['per_km'])}, {d['max_km']} km gacha.",
+                f"Бесплатно в зонах: {', '.join(z.get('name_ru') or z['name'] for z in d['zones'])}. За их пределами "
+                f"{som(d['per_km'], 'ru')} за км, до {d['max_km']} км.") if d.get("zones") else
              tr(lang, f"{d['free_km']} km gacha bepul, keyin har km uchun {som(d['per_km'])}. "
                       f"Eng yaqin filialdan {d['max_km']} km gacha yetkazamiz.",
                 f"До {d['free_km']} км бесплатно, далее {som(d['per_km'], 'ru')} за км. "
@@ -789,6 +816,19 @@ def too_fast(uid: int, seen: dict[int, list[float]], limit: int) -> bool:
     return len(recent) >= limit
 
 
+last_no = 0
+
+
+def new_id() -> str:
+    """O'sib boradigan oddiy raqam. Daqiqadan olinadi, shuning uchun baza o'chsa ham takrorlanmaydi."""
+    global last_no
+    n = max(1000 + int((now() - datetime(2026, 12, 24, tzinfo=TASHKENT)).total_seconds() // 60), last_no + 1)
+    while query("SELECT 1 FROM orders WHERE id=?", str(n)):
+        n += 1
+    last_no = n
+    return str(n)
+
+
 def check_user(init_data) -> int:
     """So'rov haqiqatan Telegramdan kelganini imzo orqali tekshiradi."""
     try:
@@ -859,7 +899,7 @@ async def api_order(req: web.Request) -> web.Response:
     if too_fast(uid, last_orders, 3):
         return bad(429, "Juda tez-tez yuboryapsiz. Bir daqiqadan keyin urinib ko'ring.", "Слишком часто. Попробуйте через минуту.")
 
-    oid = f"{now():%d%m}-{''.join(random.choices('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', k=4))}"
+    oid = new_id()
     bot: Bot = req.app["bot"]
     failed = (502, "Buyurtma yuborilmadi. Birozdan keyin qayta urinib ko'ring.", "Заказ не отправился. Попробуйте чуть позже.")
     online = o["pay"] == "online"
