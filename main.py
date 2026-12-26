@@ -918,6 +918,7 @@ async def on_start(app: web.Application) -> None:
     bot: Bot = app["bot"]
     if URL.startswith("https://"):
         await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Do'kon", web_app=WebAppInfo(url=URL + "/")))
+    log.info("do'kon chati (ADMIN_CHAT_ID): %s", "ulangan" if ADMIN else "ULANMAGAN, buyurtma qabul qilinmaydi")
     await introduce(bot)
     if MODE == "webhook" and URL.startswith("https://"):
         await bot.set_webhook(URL + "/webhook", secret_token=app["secret"],
