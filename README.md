@@ -64,6 +64,7 @@ Server ishga tushganda ularni Telegramga o'zi yuboradi, BotFather'da yozish shar
 | Qo'shimcha raqam majburiymi | `phone2_required`: `true` yoki `false` |
 | VIP mahsulot | mahsulotda `"vip": true`, bo'limi `"cat": "vip"` |
 | Ichida nima bor | `inside`, `inside_ru` |
+| Tort kesimi rasmi | `layers`: tepadan pastga qatlamlar. `t` turi: `biskvit`, `qizil`, `shoko`, `krem`, `oqkrem`, `kakao`, `malina`, `qulupnay`, `banan`, `glazur` |
 | Yetkazish yo'q kunlar | `delivery.off_dates`: `["2026-12-28"]` |
 | Dam olish kunlari | `closed_dates` |
 | Bayram banneri | `season`. `until` kuni o'zi yo'qoladi |

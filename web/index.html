@@ -135,6 +135,7 @@ h1,.sea h2,.top h2,.gh h3,.brand,.card h2{font-family:"Yeseva One",Georgia,serif
 .goods article{cursor:pointer;padding:0;overflow:hidden}.goods .ph{border-radius:0}.goods h3{margin:12px 14px 2px;font-size:17px}.goods article>p{margin:0 14px 14px;font-size:15px;color:var(--soft);flex:none}
 #hours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0}.dy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dy .ch{padding:6px 2px}.vfd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#dcebdf}.vfd button{min-height:44px;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}.vfd small{display:block;color:#1c5a3a;font-size:14px}
 .goods .gh h3{margin:0;font-size:24px}.goods article.vip{position:relative;box-shadow:none}.goods article.vip::after{content:"";position:absolute;inset:0;border:2px solid var(--rose);border-radius:inherit;pointer-events:none}
+.ph .cut{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;display:block}.full .dots i{box-shadow:0 0 0 1px rgba(20,40,31,.25)}.see{min-height:44px;margin:-8px 0;border:0;background:none;color:var(--rose);font:600 15px Figtree,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body class="tabs">
@@ -215,11 +216,30 @@ const okk={1:()=>F.delivery?F.lat!=null&&F.address.trim():F.branch,2:()=>F.date&
 const openNow=b=>{const h=new Date(Date.now()+18e6).toISOString().slice(11,16);return h>=b.open&&h<b.close};
 const place=b=>`<div class="card"><h2 style="margin-bottom:4px">${esc(nm(b))}</h2><p class="mut">${esc(nm(b,'address'))}</p><p style="margin:8px 0 12px">${b.open}–${b.close}<br>${hrs(b)}</p><div class="two"><a class="btn o" target="_blank" rel="noopener" href="https://yandex.uz/maps/?pt=${b.lng},${b.lat}&z=17&l=map">${t('Xarita','Карта')}</a><a class="btn o" href="tel:${esc(b.phone)}">${t('Qo‘ng‘iroq','Позвонить')}</a></div></div>`;
 
+/* ---------- tort kesimi: products.json dagi layers dan chiziladi ---------- */
+const LAY={biskvit:['#e9b765','#c98f3d',1.5],qizil:['#a51c25','#7d1019',1.5],shoko:['#5b3322','#3d2015',1.5],krem:['#fff4e2','#eadbc2',1],oqkrem:['#fffdf8','#e8e2d6',1],kakao:['#8a5236','#6f3e27',1],malina:['#c22a51','#8d1737',.75],qulupnay:['#e2475a','#b3243b',.75],banan:['#f7e3a4','#dcbf6a',.95],glazur:['#37190f','#200d07',.6]};
+function cutSvg(g){let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647,L=g.layers,X=212,W=400,top=66,H=250,sum=L.reduce((a,l)=>a+LAY[l.t][2],0);let y=top;
+ const edge=y=>Array.from({length:9},(_,i)=>[X+(W-X)/8*i,y+(R()-.5)*7]),line=p=>p.map((q,i)=>i?`Q${(p[i-1][0]+q[0])/2} ${p[i-1][1]+(R()-.5)*3} ${q[0]} ${q[1]}`:'').join('');
+ let up=edge(y),art='',over='',mid=[];const tip=`M${up[0]}${line(up)}V${top+H+1}H${X+8}q-8 0-8-8Z`;
+ L.forEach((l,k)=>{const[c,d,h]=LAY[l.t],b=y+H*h/sum,lo=edge(b),hh=b-y,sponge=/biskvit|qizil|shoko/.test(l.t);
+  art+=`<path d="M${up[0]}${line(up)}V${top+H+9}H${X}Z" fill="${c}"/>`;
+  const at=m=>[X+6+R()*(W-X-8),y+m+R()*Math.max(1,hh-2*m)];
+  if(sponge)for(let i=0;i<95;i++){const[a,e]=at(4),z=.7+R()*2.3;art+=`<ellipse cx="${a.toFixed(1)}" cy="${e.toFixed(1)}" rx="${(z*1.3).toFixed(1)}" ry="${z.toFixed(1)}" fill="${i%3?d:'#fff'}" opacity="${i%3?.5:.13}"/>`}
+  else if(/malina|qulupnay/.test(l.t))for(let i=0;i<20;i++){const[a,e]=at(7),z=4+R()*5;art+=`<ellipse cx="${a.toFixed(1)}" cy="${e.toFixed(1)}" rx="${(z*1.2).toFixed(1)}" ry="${z.toFixed(1)}" fill="${i%2?d:c}"/><ellipse cx="${(a-z*.35).toFixed(1)}" cy="${(e-z*.35).toFixed(1)}" rx="${(z*.35).toFixed(1)}" ry="${(z*.22).toFixed(1)}" fill="#fff" opacity=".45"/>`}
+  else if(l.t=='banan')for(let i=0;i<5;i++){const a=X+24+i*38,e=y+hh/2+(R()-.5)*4,z=Math.min(15,hh*.38);art+=`<ellipse cx="${a}" cy="${e}" rx="${z*1.15}" ry="${z}" fill="#fff6d2" stroke="${d}" stroke-width="1.5"/><path d="M${a-4} ${e}h8M${a} ${e-3}v6" stroke="#b9954a" stroke-width="1.6" stroke-linecap="round"/>`}
+  else if(l.t=='glazur')for(let i=0;i<6;i++){const a=X+12+i*33,z=12+R()*22;over+=`<path d="M${a-9} ${b-4}q0 ${z} 9 ${z}t9 -${z}z" fill="${c}"/><path d="M${a-4} ${b-4}v${z*.5}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".25"/>`}
+  else art+=`<path d="M${X+8} ${y+hh*.35}q60 -5 120 0t70 0" stroke="#fff" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/><path d="M${X} ${b-3}H${W}" stroke="${d}" stroke-width="3" opacity=".5"/>`;
+  mid.push([(y+b)/2,l]);up=lo;y=b});
+ // glazur tomchilari pastki qatlam ustida ko'rinsin
+ const seen={},lb=mid.filter(([,l])=>!seen[l.name]&&(seen[l.name]=1)).map(([m,l])=>{const w=nm(l).split(' '),n=nm(l).length>13&&w.length>1?[w.slice(0,-1).join(' '),w[w.length-1]]:[nm(l)];return{m,n,y:m}});
+ for(let k=0;k<40;k++)for(let i=1;i<lb.length;i++){const need=(lb[i-1].n.length+lb[i].n.length)*9.5+12,o=need-(lb[i].y-lb[i-1].y);if(o>0){lb[i-1].y-=o*.3;lb[i].y+=o*.7}if(lb[0].n.length>1)lb[0].y=Math.max(lb[0].y,top+16)}
+ return`<svg class="cut" viewBox="0 0 400 368" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(nm(g))}: ${esc(lb.map(l=>l.n.join(' ')).join(', '))}"><defs><linearGradient id="cs"><stop stop-color="#000" stop-opacity=".22"/><stop offset=".12" stop-color="#000" stop-opacity="0"/></linearGradient><clipPath id="cc"><path d="${tip}"/></clipPath></defs><rect width="400" height="368" fill="#f6dcd5"/><ellipse cx="330" cy="${top+H+3}" rx="150" ry="13" fill="#d9b3a9"/><path d="M186 ${top+H-2}H400v13H200q-14-2-14-13z" fill="#fff"/><g clip-path="url(#cc)">${art}${over}<path d="M${X} 0h${W-X}v368H${X}z" fill="url(#cs)"/><path d="M345 ${top-8}l3 ${H+9}" stroke="#2b1009" stroke-width="2.5" opacity=".4"/><path d="M347 ${top-8}h53v${H+9}h-50z" fill="#2b1009" opacity=".09"/></g>${lb.map(l=>{const w=Math.max(...l.n.map(x=>x.length))*9.6+22;return`<path d="M${Math.min(w,176)} ${l.y.toFixed(1)}H182L${X+14} ${l.m.toFixed(1)}" fill="none" stroke="#14281f" stroke-width="1.3"/><circle cx="${X+14}" cy="${l.m.toFixed(1)}" r="3.6" fill="#14281f" stroke="#fff" stroke-width="1.4"/><text x="14" y="${(l.y+5-(l.n.length-1)*9.5).toFixed(1)}" font-size="15.5" font-weight="600" fill="#14281f">${l.n.map((x,i)=>`<tspan x="14" dy="${i?19:0}">${esc(x)}</tspan>`).join('')}</text>`}).join('')}</svg>`}
+
 const V={
 home(){const n=count();bar(n&&t('Savatni ko‘rish','Открыть корзину')+' · '+n,so(goodsSum()),'cart')},
 item(){const g=good(draft.k),s=pick(g,draft.s);
- $('view').innerHTML=`<div class="full">${TG?'':`<button class="x" type="button" data-a="back" aria-label="${t('Orqaga','Назад')}">‹</button>`}<div class="ph" tabindex="0"><img src="img/${g.id}a.webp" alt="${esc(nm(g))}"><img src="img/${g.id}b.webp" alt=""></div><span class="dots"><i class="on"></i><i></i></span></div><div class="sheet">${g.vip?'<span class="tag">VIP</span>':''}<h1>${esc(nm(g))}</h1><p class="mut" style="margin:6px 0 16px">${esc(nm(g,'about'))}</p>`
- +(g.inside?`<div class="card"><h2>${t('Ichida nima bor','Что внутри')}</h2><p>${esc(nm(g,'inside'))}</p></div>`:'')
+ $('view').innerHTML=`<div class="full">${TG?'':`<button class="x" type="button" data-a="back" aria-label="${t('Orqaga','Назад')}">‹</button>`}<div class="ph" tabindex="0"><img src="img/${g.id}a.webp" alt="${esc(nm(g))}">${g.layers?cutSvg(g):''}<img src="img/${g.id}b.webp" alt=""></div><span class="dots"><i class="on"></i><i></i>${g.layers?'<i></i>':''}</span></div><div class="sheet">${g.vip?'<span class="tag">VIP</span>':''}<h1>${esc(nm(g))}</h1><p class="mut" style="margin:6px 0 16px">${esc(nm(g,'about'))}</p>`
+ +(g.inside?`<div class="card"><h2>${t('Ichida nima bor','Что внутри')}${g.layers?`<button class="see" type="button" data-a="cut">${t('Kesimini ko‘rish','Показать срез')}</button>`:''}</h2><p>${esc(nm(g,'inside'))}</p></div>`:'')
  +(g.sizes?`<div class="card"><h2>${t('Porsiya','Порция')} <span class="mut" style="font:500 14px Figtree,sans-serif">${t('majburiy','обязательно')}</span></h2>${g.sizes.map(x=>op('size',x.id,x.id==draft.s,esc(nm(x)),'',so(x.price))).join('')}</div>`:'')
  +(g.fills?.length==1?`<div class="card"><h2>${t('Nachinka','Начинка')}</h2><b>${esc(nm(g.fills[0]))}</b></div>`:g.fills?`<div class="card"><h2>${t('Nachinka','Начинка')}</h2>${g.fills.map(x=>op('fill',x.id,x.id==draft.f,esc(nm(x)))).join('')}</div>`:'')
  +(g.text?`<div class="card"><h2>${t('Tortga yozuv','Надпись на торте')}</h2><input class="in" id="wish" maxlength="40" value="${esc(draft.w)}" aria-label="${t('Tortga yozuv','Надпись на торте')}" placeholder="${t('Masalan: Tug‘ilgan kuning bilan, Laylo!','Например: С днём рождения, Лайло!')}"><p class="mut" style="margin-top:8px">${t('Ixtiyoriy, 40 belgigacha. Namuna rasmni buyurtma berishda qo‘shasiz.','Необязательно, до 40 символов. Фото-пример можно добавить при оформлении.')}</p></div>`:'')+'</div>';
@@ -253,10 +273,10 @@ const vf=()=>myPhone&&F.phone.replace(/\D/g,'')==myPhone.replace(/\D/g,'')?`<spa
 const IC={home:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',orders:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',profile:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6'};
 function paint(){const v=cur(),tab=TABS.includes(v);
  // suriladigan qatorlar qayta chizilganda joyida qolsin
- const sc=['days','hours'].map(i=>[i,$(i)?.scrollLeft]);
+ const sc=['days','hours'].map(i=>[i,$(i)?.scrollLeft]),gx=v=='item'&&document.querySelector('.full .ph')?.scrollLeft;
  $('home').hidden=v!='home';$('view').hidden=v=='home';document.body.classList.toggle('tabs',tab);document.body.classList.toggle('fin',v=='done');$('tabs').hidden=!tab;
  $('tabs').innerHTML=[['home',t('Bosh','Главная')],['orders',t('Buyurtmalar','Заказы')],['profile',t('Profil','Профиль')]].map(x=>`<button type="button" data-a="${x[0]}" ${x[0]==v?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[x[0]]}"/></svg>${x[1]}</button>`).join('');
- $('bag').hidden=!tab;V[v]();sc.forEach(([i,x])=>{if(x&&$(i))$(i).scrollLeft=x});
+ $('bag').hidden=!tab;V[v]();sc.forEach(([i,x])=>{if(x&&$(i))$(i).scrollLeft=x});if(gx)document.querySelector('.full .ph').scrollLeft=gx;
  if(TG)T.BackButton[stack.length>1?'show':'hide']()}
 
 /* ---------- vitrina ---------- */
@@ -312,7 +332,7 @@ async function send(){if(busy)return;const dg=s=>s.replace(/\D/g,'').length;
 
 /* ---------- bosishlar ---------- */
 const askPhone=async()=>{try{const r=await api('me',{});return r.ok?await r.json():{}}catch{return{}}};
-const A={edit(){F.ed=true;paint();$('f-phone').focus()},back,home:()=>go('home'),cart:()=>go('cart'),checkout:()=>go('checkout'),profile:()=>go('profile'),orders(){go('orders');if(TG)load()},send,locate,close:()=>T.close(),payagain:invoice,
+const A={cut(){const p=document.querySelector('.full .ph');p.scrollTo({left:p.clientWidth,behavior:'smooth'});scrollTo({top:0,behavior:'smooth'})},edit(){F.ed=true;paint();$('f-phone').focus()},back,home:()=>go('home'),cart:()=>go('cart'),checkout:()=>go('checkout'),profile:()=>go('profile'),orders(){go('orders');if(TG)load()},send,locate,close:()=>T.close(),payagain:invoice,
  cat(v){cat=v;cats();show()},season(){A.cat(D.season.cat);$('menu').scrollIntoView()},
  quick:v=>{add({k:v,q:1});paint()},open(v){const g=good(v);go('item',{k:v,w:'',f:g.fills?.length==1?g.fills[0].id:undefined})},
  size(v){draft.s=v;paint()},fill(v){draft.f=v;paint()},put(){const x={...draft,w:draft.w.trim(),q:1};back();add(x);paint()},
