@@ -355,7 +355,7 @@ async def tell_customer(bot: Bot, oid: str, uid: int, o: dict, paid: bool = Fals
 # ---------- bot ----------
 # Matnlar: BotFather'ga kirmasdan shu yerda o'zgartiriladi, server ishga tushganda Telegramga yuboriladi.
 ABOUT = {   # START bosilmasdan oldin bo'sh chatda ko'rinadi, 512 belgigacha
-    "uz": "🍰 Tort, keks va shirinliklarga buyurtma berish boti.\n\n"
+    "uz": "🍰 Tort va shirinliklarga buyurtma berish boti.\n\n"
           "Bu yerda siz:\n"
           "• shirinliklarni surati va narxi bilan ko'rasiz\n"
           "• tortning hajmini tanlaysiz\n"
@@ -363,7 +363,7 @@ ABOUT = {   # START bosilmasdan oldin bo'sh chatda ko'rinadi, 512 belgigacha
           "• buyurtma holatini kuzatasiz\n"
           "• do'konga savol berasiz\n\n"
           "Boshlash uchun pastdagi START tugmasini bosing.",
-    "ru": "🍰 Бот для заказа тортов, кексов и сладостей.\n\n"
+    "ru": "🍰 Бот для заказа тортов и сладостей.\n\n"
           "Здесь вы можете:\n"
           "• посмотреть сладости с фото и ценами\n"
           "• выбрать размер торта\n"
@@ -393,7 +393,7 @@ def page_home(lang: str, name: str = "") -> tuple[str, InlineKeyboardMarkup]:
     hello = tr(lang, "Assalomu alaykum", "Здравствуйте") + (f", {escape(name)}" if name else "")
     text = f"{hello}! 👋\n\n" + tr(
         lang,
-        "Bu bot orqali tort, keks va shirinliklarga telefon qilmasdan buyurtma berasiz.\n\n"
+        "Bu bot orqali tort va shirinliklarga telefon qilmasdan buyurtma berasiz.\n\n"
         "<b>Bu yerda nimalar qila olasiz:</b>\n"
         "🍰 Shirinliklarni surati va narxi bilan ko'rish\n"
         "🎂 Tort hajmini tanlash\n"
@@ -401,7 +401,7 @@ def page_home(lang: str, name: str = "") -> tuple[str, InlineKeyboardMarkup]:
         "🔔 Buyurtma holati haqida xabar olish\n"
         "💬 Do'konga savol berish\n\n"
         "Boshlash uchun «Do'konni ochish» tugmasini bosing. Birinchi marta bo'lsa, «Qanday buyurtma beraman?» ni o'qing.",
-        "Через этот бот можно заказать торты, кексы и сладости без звонков.\n\n"
+        "Через этот бот можно заказать торты и сладости без звонков.\n\n"
         "<b>Что здесь можно сделать:</b>\n"
         "🍰 Посмотреть сладости с фото и ценами\n"
         "🎂 Выбрать размер торта\n"

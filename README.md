@@ -8,7 +8,7 @@ Bitta Python dastur: botni ham, uning ichida ochiladigan do'konni ham ishlatadi.
 | `products.json` | brend, mahsulot, porsiya, narx, filiallar, yetkazish, bayram banneri |
 | `web/index.html` | mini app ko'rinishi |
 | `web/lib/` | xarita kutubxonasi (Leaflet) |
-| `web/img/` | suratlar: har mahsulotga ikkita, `halqaa.webp` va `halqab.webp` kabi |
+| `web/img/` | suratlar: har mahsulotga ikkita, `chocoa.webp` va `chocob.webp` kabi |
 
 ## 1. Bot ochish
 1. Telegramda **@BotFather** ga `/newbot` yozing, nom va username tanlang.
