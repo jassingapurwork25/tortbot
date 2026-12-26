@@ -23,7 +23,7 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
-from aiogram.types import (BotCommand, BotCommandScopeChat, BufferedInputFile, CallbackQuery,
+from aiogram.types import (BotCommand, BotCommandScopeChat, BufferedInputFile, CallbackQuery, FSInputFile,
                            InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, LabeledPrice, MenuButtonWebApp, Message,
                            PreCheckoutQuery, ReplyKeyboardMarkup, ReplyKeyboardRemove, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
@@ -316,8 +316,15 @@ async def tell_customer(bot: Bot, oid: str, uid: int, o: dict, paid: bool = Fals
     if paid:
         head = tr(lang, "To'lov o'tdi. ", "Оплата прошла. ") + head
     tail = tr(lang, "Do'kon tasdiqlashi bilan shu yerga xabar keladi.", "Как только магазин подтвердит заказ, сюда придёт сообщение.")
+    text = f"{head} <b>№{oid}</b>\n\n{order_text(o, lang)}\n\n{tail}"
     try:
-        await bot.send_message(uid, f"{head} <b>№{oid}</b>\n\n{order_text(o, lang)}\n\n{tail}")
+        if len(text) <= 1000:       # animatsiya ostidagi matn 1024 belgidan oshmaydi
+            try:
+                await bot.send_animation(uid, FSInputFile(BASE / "web" / "img" / "rahmat.mp4"), caption=text)
+                return
+            except Exception:
+                log.warning("animatsiya bormadi, oddiy xabar yuboriladi", exc_info=True)
+        await bot.send_message(uid, text)
     except Exception:
         log.warning("mijozga tasdiq bormadi: %s", uid)
 
