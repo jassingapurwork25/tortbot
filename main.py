@@ -21,9 +21,11 @@ from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
-from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-                           LabeledPrice, MenuButtonWebApp, Message, PreCheckoutQuery, WebAppInfo)
+from aiogram.types import (BotCommand, BotCommandScopeChat, BufferedInputFile, CallbackQuery,
+                           InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, LabeledPrice, MenuButtonWebApp, Message,
+                           PreCheckoutQuery, ReplyKeyboardMarkup, ReplyKeyboardRemove, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 from aiohttp import ClientSession, ClientTimeout, web
@@ -71,7 +73,7 @@ def cyr(text: str) -> str:
     """O'zbekcha lotin yozuvini kirillga o'giradi."""
     def word(m: re.Match) -> str:
         w = m[0]
-        if w in ("Click", "Payme", "VIP"):
+        if w[0] in "</" or w in ("Click", "Payme", "VIP"):   # <b> teglari va /buyruqlar o'zgarmaydi
             return w
         out = w
         for a, b in (("yo'", "йў"), ("o'", "ў"), ("g'", "ғ"), ("sh", "ш"), ("ch", "ч"),
@@ -79,7 +81,7 @@ def cyr(text: str) -> str:
             out = re.sub(a, lambda x, b=b: b.capitalize() if x[0][0].isupper() else b, out, flags=re.I)
         out = re.sub(r"^e", "э", re.sub(r"^E", "Э", out)).replace("'", "ъ")
         return "".join(_CYR.get(c) or (_CYR[c.lower()].upper() if c.lower() in _CYR else c) for c in out)
-    return re.sub(r"[A-Za-z][A-Za-z']*", word, re.sub(r"[‘’`ʻʼ]", "'", text))
+    return re.sub(r"<[^>]*>|/[a-z]+|[A-Za-z][A-Za-z']*", word, re.sub(r"[‘’`ʻʼ]", "'", text))
 
 
 def tr(lang: str, uz: str, ru: str) -> str:
@@ -103,7 +105,7 @@ def db() -> sqlite3.Connection:
                 "created TEXT, day TEXT, total INTEGER, status TEXT, body TEXT)")
     con.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, phone TEXT)")
     # eski bazaga yangi ustunlar
-    for table, cols in (("orders", ("data TEXT", "pay TEXT", "paid INTEGER DEFAULT 0", "photo BLOB")), ("users", ("lang TEXT",))):
+    for table, cols in (("orders", ("data TEXT", "pay TEXT", "paid INTEGER DEFAULT 0", "photo BLOB")), ("users", ("lang TEXT", "lat REAL", "lng REAL"))):
         have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
         for c in cols:
             if c.split()[0] not in have:
@@ -294,7 +296,9 @@ def status_keyboard(oid: str, uid: int) -> InlineKeyboardMarkup:
 async def send_to_shop(bot: Bot, oid: str, uid: int, o: dict, photo: bytes | None, paid: bool = False) -> None:
     """Buyurtmani do'kon chatiga yuboradi. Xabar bormasa, xato ko'taradi."""
     head = f"🆕 <b>Yangi buyurtma №{oid}</b>" + ("\n✅ <b>Onlayn to'langan</b>" if paid else "")
-    msg = await bot.send_message(int(ADMIN), f"{head}\n\n{order_text(o, for_shop=True)}\n\n"
+    phone = user(uid)["phone"]
+    check = f"✅ Tasdiqlangan raqam: {escape(phone)}\n" if phone else ""
+    msg = await bot.send_message(int(ADMIN), f"{head}\n\n{order_text(o, for_shop=True)}\n\n{check}"
                                  f'<a href="tg://user?id={uid}">Mijozga yozish</a>',
                                  reply_markup=status_keyboard(oid, uid), disable_web_page_preview=True)
     if photo:
@@ -319,21 +323,263 @@ async def tell_customer(bot: Bot, oid: str, uid: int, o: dict, paid: bool = Fals
 
 
 # ---------- bot ----------
+# Matnlar: BotFather'ga kirmasdan shu yerda o'zgartiriladi, server ishga tushganda Telegramga yuboriladi.
+ABOUT = {   # START bosilmasdan oldin bo'sh chatda ko'rinadi, 512 belgigacha
+    "uz": "🍰 Tort, keks va shirinliklarga buyurtma berish boti.\n\n"
+          "Bu yerda siz:\n"
+          "• shirinliklarni surati va narxi bilan ko'rasiz\n"
+          "• tortning hajmi, nachinkasi va yozuvini tanlaysiz\n"
+          "• yetkazib berish yoki olib ketishni belgilaysiz\n"
+          "• buyurtma holatini kuzatasiz\n"
+          "• do'konga savol berasiz\n\n"
+          "Boshlash uchun pastdagi START tugmasini bosing.",
+    "ru": "🍰 Бот для заказа тортов, кексов и сладостей.\n\n"
+          "Здесь вы можете:\n"
+          "• посмотреть сладости с фото и ценами\n"
+          "• выбрать размер, начинку и надпись на торте\n"
+          "• заказать доставку или самовывоз\n"
+          "• следить за статусом заказа\n"
+          "• задать вопрос магазину\n\n"
+          "Чтобы начать, нажмите START внизу.",
+}
+SHORT = {"uz": "Tort va shirinliklarga buyurtma: tanlang, kunini belgilang, holatini kuzating.",   # 120 belgigacha
+         "ru": "Заказ тортов и сладостей: выберите, назначьте день, следите за статусом."}
+COMMANDS = {"start": ("Bosh menyu", "Главное меню"), "yordam": ("Qanday buyurtma beriladi", "Как сделать заказ"),
+            "buyurtmalar": ("Buyurtmalarim", "Мои заказы"), "til": ("Tilni o'zgartirish", "Сменить язык")}
+LANG_NAMES = {"uz": "O'zbekcha", "cyr": "Ўзбекча", "ru": "Русский"}
+
+
+def button(text: str, data: str) -> InlineKeyboardButton:
+    return InlineKeyboardButton(text=text, callback_data=data)
+
+
+def shop_button(lang: str) -> list[list[InlineKeyboardButton]]:
+    if not URL.startswith("https://"):
+        return []
+    return [[InlineKeyboardButton(text=tr(lang, "🍰 Do'konni ochish", "🍰 Открыть магазин"), web_app=WebAppInfo(url=URL + "/"))]]
+
+
+def page_home(lang: str, name: str = "") -> tuple[str, InlineKeyboardMarkup]:
+    hello = tr(lang, "Assalomu alaykum", "Здравствуйте") + (f", {escape(name)}" if name else "")
+    text = f"{hello}! 👋\n\n" + tr(
+        lang,
+        "Bu bot orqali tort, keks va shirinliklarga telefon qilmasdan buyurtma berasiz.\n\n"
+        "<b>Bu yerda nimalar qila olasiz:</b>\n"
+        "🍰 Shirinliklarni surati va narxi bilan ko'rish\n"
+        "🎂 Tort hajmi, nachinkasi va yozuvini tanlash\n"
+        "🖼 O'zingizga yoqqan tort rasmini namuna qilib yuborish\n"
+        "🚗 Yetkazib berish yoki filialdan olib ketish\n"
+        "🔔 Buyurtma holati haqida xabar olish\n"
+        "💬 Do'konga savol berish\n\n"
+        "Boshlash uchun «Do'konni ochish» tugmasini bosing. Birinchi marta bo'lsa, «Qanday buyurtma beraman?» ni o'qing.",
+        "Через этот бот можно заказать торты, кексы и сладости без звонков.\n\n"
+        "<b>Что здесь можно сделать:</b>\n"
+        "🍰 Посмотреть сладости с фото и ценами\n"
+        "🎂 Выбрать размер, начинку и надпись на торте\n"
+        "🖼 Приложить фото торта, который вам нравится\n"
+        "🚗 Заказать доставку или забрать в филиале\n"
+        "🔔 Получать сообщения о статусе заказа\n"
+        "💬 Задать вопрос магазину\n\n"
+        "Чтобы начать, нажмите «Открыть магазин». Если вы здесь впервые, прочитайте «Как сделать заказ?».")
+    return text, InlineKeyboardMarkup(inline_keyboard=shop_button(lang) + [
+        [button(tr(lang, "📖 Qanday buyurtma beraman?", "📖 Как сделать заказ?"), "m:how")],
+        [button(tr(lang, "🚗 Yetkazish", "🚗 Доставка"), "m:place"), button(tr(lang, "📦 Buyurtmalarim", "📦 Мои заказы"), "m:orders")],
+        [button(tr(lang, "👤 Ma'lumotlarim", "👤 Мои данные"), "m:me"), button(tr(lang, "💬 Savol berish", "💬 Задать вопрос"), "m:ask")],
+        [button("🌐 Til / Язык", "m:lang")]])
+
+
+def page_how(lang: str) -> str:
+    pay = tr(lang, "naqd yoki karta bilan, olganda", "наличными или картой при получении")
+    if PAY_TOKEN:
+        pay += tr(lang, ", yoki hozir onlayn", ", или сразу онлайн")
+    return tr(
+        lang,
+        "<b>📖 Qanday buyurtma beriladi</b>\n\n"
+        "1. «Do'konni ochish» tugmasini bosing.\n"
+        "2. Shirinlikni tanlang. Tort bo'lsa, hajmi va nachinkasini belgilang, xohlasangiz yozuv qo'shing.\n"
+        "3. Savatni oching va «Buyurtma berish» ni bosing.\n"
+        "4. Yetkazib berish yoki olib ketishni, kun va soatni tanlang. Eng erta kun: ertaga.\n"
+        "5. Ism va telefoningizni yozib, tasdiqlang.\n\n",
+        "<b>📖 Как сделать заказ</b>\n\n"
+        "1. Нажмите «Открыть магазин».\n"
+        "2. Выберите сладости. Для торта укажите размер и начинку, при желании добавьте надпись.\n"
+        "3. Откройте корзину и нажмите «Оформить заказ».\n"
+        "4. Выберите доставку или самовывоз, день и время. Самый ранний день: завтра.\n"
+        "5. Напишите имя и телефон и подтвердите.\n\n") + (
+        f"💳 {tr(lang, "To'lov", "Оплата")}: {pay}.\n\n") + tr(
+        lang,
+        "<b>Keyin nima bo'ladi?</b>\nDo'kon buyurtmani ko'rib chiqadi. Qabul qilinganda, tayyor bo'lganda va "
+        "yo'lga chiqqanda shu yerga xabar keladi.",
+        "<b>Что дальше?</b>\nМагазин рассмотрит заказ. Когда его примут, приготовят и отправят, сюда придёт сообщение.")
+
+
+def page_place(lang: str) -> str:
+    s = shop()
+    d = s["delivery"]
+    lines = [tr(lang, "<b>🚗 Yetkazib berish</b>", "<b>🚗 Доставка</b>"),
+             tr(lang, f"{d['free_km']} km gacha bepul, keyin har km uchun {som(d['per_km'])}. "
+                      f"Eng yaqin filialdan {d['max_km']} km gacha yetkazamiz.",
+                f"До {d['free_km']} км бесплатно, далее {som(d['per_km'], 'ru')} за км. "
+                f"Доставляем до {d['max_km']} км от ближайшего филиала."), "",
+             tr(lang, "<b>🏪 Olib ketish: filiallar</b>", "<b>🏪 Самовывоз: филиалы</b>")]
+    for b in s["branches"]:
+        lines += [f"\n<b>{escape(named(b, lang))}</b>", f"📍 {escape(named(b, lang, 'address'))}",
+                  f"🕘 {b['open']}–{b['close']}", f"📞 {escape(b['phone'])}",
+                  f'🗺 <a href="https://maps.google.com/?q={b["lat"]},{b["lng"]}">{tr(lang, "Xaritada ochish", "Открыть на карте")}</a>']
+    return "\n".join(lines)
+
+
+def page_orders(lang: str, uid: int) -> str:
+    rows = query("SELECT * FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 5", uid)
+    if not rows:
+        return tr(lang, "Hozircha buyurtma yo'q. Birinchisini berish uchun do'konni oching.",
+                  "Заказов пока нет. Чтобы сделать первый, откройте магазин.")
+    out = ""
+    for r in rows:
+        one = (f"<b>№{r['id']}</b> — {status_label(shown_status(r), lang)}\n"
+               f"{order_text(json.loads(r['data']), lang) if r['data'] else r['body']}")
+        if out and len(out) + len(one) > 3800:      # Telegram xabari 4096 belgidan oshmaydi
+            break
+        out += ("\n\n" if out else "") + one
+    return out
+
+
+def page_ask(lang: str) -> str:
+    return tr(lang, "<b>💬 Savol berish</b>\n\nSavolingizni shu chatga oddiy xabar qilib yozing. Rasm ham yuborsangiz bo'ladi. "
+                    "Do'kon javobi shu yerga keladi.",
+              "<b>💬 Задать вопрос</b>\n\nНапишите вопрос обычным сообщением в этот чат. Можно отправить и фото. "
+              "Ответ магазина придёт сюда.")
+
+
+# ---------- tanishuv: telefonni tasdiqlash va joylashuv ----------
+SKIP = ("O'tkazib yuborish", "Пропустить")
+
+
+def user(uid: int) -> dict:
+    row = query("SELECT phone, lat, lng FROM users WHERE id=?", uid)
+    return dict(row[0]) if row else {"phone": None, "lat": None, "lng": None}
+
+
+def page_me(lang: str, uid: int) -> tuple[str, InlineKeyboardMarkup]:
+    u = user(uid)
+    phone = f"✅ {escape(u['phone'])}" if u["phone"] else tr(lang, "tasdiqlanmagan", "не подтверждён")
+    place = tr(lang, "✅ saqlangan", "✅ сохранено") if u["lat"] is not None else tr(lang, "yuborilmagan", "не отправлено")
+    text = tr(lang, "<b>👤 Ma'lumotlarim</b>", "<b>👤 Мои данные</b>") + (
+        f"\n\n📱 {tr(lang, 'Telefon', 'Телефон')}: {phone}\n📍 {tr(lang, 'Joylashuv', 'Местоположение')}: {place}\n\n") + tr(
+        lang, "Telefon buyurtmani tasdiqlash uchun, joylashuv yetkazish narxini hisoblash uchun kerak.",
+        "Телефон нужен для подтверждения заказа, местоположение для расчёта доставки.")
+    rows = [[button(tr(lang, "📱 Raqamni yuborish", "📱 Отправить номер"), "m:phone"),
+             button(tr(lang, "📍 Joylashuv", "📍 Местоположение"), "m:geo")]]
+    if u["phone"] or u["lat"] is not None:
+        rows.append([button(tr(lang, "🗑 Ma'lumotlarimni o'chirish", "🗑 Удалить мои данные"), "m:forget")])
+    return text, InlineKeyboardMarkup(inline_keyboard=rows + [[button(tr(lang, "‹ Bosh menyu", "‹ Главное меню"), "m:home")]])
+
+
+async def ask_phone(bot: Bot, uid: int, lang: str) -> None:
+    kb = ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True, keyboard=[
+        [KeyboardButton(text=tr(lang, "📱 Raqamni yuborish", "📱 Отправить номер"), request_contact=True)]])
+    await bot.send_message(uid, tr(
+        lang, "<b>Telefon raqamingizni tasdiqlang</b>\n\nPastdagi tugmani bosing, Telegram raqamingizni o'zi yuboradi. "
+              "Buyurtma berish uchun bu bir marta kerak: do'kon siz bilan bog'lana oladi.",
+        "<b>Подтвердите номер телефона</b>\n\nНажмите кнопку внизу, Telegram сам отправит ваш номер. "
+        "Для заказа это нужно один раз: магазин сможет с вами связаться."), reply_markup=kb)
+
+
+async def ask_place(bot: Bot, uid: int, lang: str) -> None:
+    kb = ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True, keyboard=[
+        [KeyboardButton(text=tr(lang, "📍 Joylashuvni yuborish", "📍 Отправить местоположение"), request_location=True)],
+        [KeyboardButton(text=tr(lang, *SKIP))]])
+    await bot.send_message(uid, tr(
+        lang, "<b>Joylashuvingizni yuboring</b>\n\nEng yaqin filial va yetkazish narxini ko'rsataman. Ixtiyoriy: o'tkazib yuborsangiz ham bo'ladi.",
+        "<b>Отправьте местоположение</b>\n\nПокажу ближайший филиал и цену доставки. Необязательно: можно пропустить."), reply_markup=kb)
+
+
+def lang_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[button(v, f"lang:{k}")] for k, v in LANG_NAMES.items()])
+
+
+def with_back(lang: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=shop_button(lang) + [[button(tr(lang, "‹ Bosh menyu", "‹ Главное меню"), "m:home")]])
+
+
 @router.message(CommandStart())
 async def start(m: Message) -> None:
     if not query("SELECT 1 FROM users WHERE id=? AND lang IS NOT NULL", m.from_user.id):
         save_lang(m.from_user.id, "ru" if (m.from_user.language_code or "").startswith("ru") else "uz")
-    lang, kb = lang_of(m.from_user.id), None
-    if URL.startswith("https://") and m.chat.type == "private":
-        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
-            text=tr(lang, "🍰 Do'konni ochish", "🍰 Открыть магазин"), web_app=WebAppInfo(url=URL + "/"))]])
-    hello = tr(lang, "Assalomu alaykum", "Здравствуйте")
-    await m.answer(f"{hello}, {escape(m.from_user.first_name)}!\n\n" + tr(
-        lang, "Kekslar, tortlar va shirinliklarni shu yerning o'zida tanlab, buyurtma bering. "
-              "Savolingiz bo'lsa, shu botga yozing: do'kon javob beradi.",
-        "Выбирайте кексы, торты и сладости и заказывайте прямо здесь. "
-        "Есть вопрос? Напишите в этот бот: магазин ответит.")
-        + "\n\n/buyurtmalar — " + tr(lang, "buyurtmalaringiz", "ваши заказы"), reply_markup=kb)
+    if m.chat.type != "private":      # guruhda do'kon tugmasi ishlamaydi
+        await m.answer("Bot ishlayapti. Guruh raqamini bilish uchun /id yozing.")
+        return
+    lang = lang_of(m.from_user.id)
+    text, kb = page_home(lang, m.from_user.first_name)
+    await m.answer(text, reply_markup=kb)
+    if not user(m.from_user.id)["phone"]:
+        await ask_phone(m.bot, m.from_user.id, lang)
+
+
+@router.message(Command("yordam", "help"), F.chat.type == "private")
+async def how(m: Message) -> None:
+    lang = lang_of(m.from_user.id)
+    await m.answer(page_how(lang), reply_markup=with_back(lang))
+
+
+@router.message(Command("til"), F.chat.type == "private")
+async def choose_lang(m: Message) -> None:
+    await m.answer("Tilni tanlang / Выберите язык", reply_markup=lang_keyboard())
+
+
+@router.callback_query(F.data.startswith("m:") | F.data.startswith("lang:"))
+async def menu(c: CallbackQuery) -> None:
+    """Bosh menyu tugmalari: o'sha xabarning o'zi yangilanadi."""
+    kind, key = c.data.split(":", 1)
+    if kind == "lang":
+        save_lang(c.from_user.id, key)
+        key = "home"
+    lang = lang_of(c.from_user.id)
+    if key in ("phone", "geo"):
+        await c.answer()
+        await (ask_phone if key == "phone" else ask_place)(c.bot, c.from_user.id, lang)
+        return
+    if key == "forget":
+        query("UPDATE users SET phone=NULL, lat=NULL, lng=NULL WHERE id=?", c.from_user.id)
+    if key == "home":
+        text, kb = page_home(lang, c.from_user.first_name)
+    elif key in ("me", "forget"):
+        text, kb = page_me(lang, c.from_user.id)
+    elif key == "lang":
+        text, kb = "Tilni tanlang / Выберите язык", lang_keyboard()
+    else:
+        pages = {"how": page_how, "place": page_place, "ask": page_ask}
+        text = page_orders(lang, c.from_user.id) if key == "orders" else pages.get(key, page_how)(lang)
+        kb = with_back(lang)
+    await c.answer(tr(lang, "O'chirildi", "Удалено") if key == "forget" else None)
+    if not isinstance(c.message, Message):      # juda eski xabarni tahrirlab bo'lmaydi
+        await c.bot.send_message(c.from_user.id, text, reply_markup=kb, disable_web_page_preview=True)
+        return
+    try:
+        await c.message.edit_text(text, reply_markup=kb, disable_web_page_preview=True)
+    except TelegramBadRequest as e:
+        if "not modified" not in str(e):
+            await c.bot.send_message(c.from_user.id, text, reply_markup=kb, disable_web_page_preview=True)
+
+
+async def introduce(bot: Bot) -> None:
+    """Bot tavsifi va buyruqlar ro'yxatini Telegramga yozadi. O'tmasa ham bot ishlayveradi."""
+    try:
+        for code, i in ((None, 0), ("ru", 1)):
+            key = ("uz", "ru")[i]
+            commands = [BotCommand(command=k, description=v[i]) for k, v in COMMANDS.items()]
+            await bot.set_my_commands(commands, language_code=code)
+            await bot.set_my_description(ABOUT[key], language_code=code)
+            await bot.set_my_short_description(SHORT[key], language_code=code)
+        log.info("bot tavsifi va buyruqlari yangilandi")
+        if ADMIN:
+            commands = [BotCommand(command="bugun", description="Bugun topshiriladigan buyurtmalar"),
+                        BotCommand(command="id", description="Chat raqami")]
+            if not ADMIN.startswith("-"):
+                commands = [BotCommand(command=k, description=v[0]) for k, v in COMMANDS.items()] + commands
+            await bot.set_my_commands(commands, scope=BotCommandScopeChat(chat_id=int(ADMIN)))
+    except Exception:
+        log.exception("bot tavsifi yangilanmadi")
 
 
 @router.message(Command("id"))
@@ -359,13 +605,7 @@ def status_label(status: str, lang: str) -> str:
 @router.message(Command("buyurtmalar"))
 async def my_orders(m: Message) -> None:
     lang = lang_of(m.from_user.id)
-    rows = query("SELECT * FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 5", m.from_user.id)
-    if not rows:
-        await m.answer(tr(lang, "Hozircha buyurtma yo'q.", "Заказов пока нет."))
-        return
-    await m.answer("\n\n".join(
-        f"<b>№{r['id']}</b> — {status_label(shown_status(r), lang)}\n"
-        f"{order_text(json.loads(r['data']), lang) if r['data'] else r['body']}" for r in rows))
+    await m.answer(page_orders(lang, m.from_user.id), reply_markup=with_back(lang) if m.chat.type == "private" else None)
 
 
 @router.message(Command("bugun"))
@@ -380,14 +620,47 @@ async def today_orders(m: Message) -> None:
         await m.answer(f"<b>№{r['id']}</b>\n{r['body']}")
 
 
-@router.message(F.contact)
+@router.message(F.contact, F.chat.type == "private")
 async def contact(m: Message) -> None:
-    """Mijoz mini appda raqamini ulashganda keladi."""
-    if m.contact.user_id != m.from_user.id:
+    """Mijoz raqamini botda yoki mini appda ulashganda keladi. Faqat o'z raqami qabul qilinadi."""
+    uid, lang = m.from_user.id, lang_of(m.from_user.id)
+    if m.contact.user_id != uid:
+        await m.answer(tr(lang, "Bu sizning raqamingiz emas. «Raqamni yuborish» tugmasini bosing.",
+                          "Это не ваш номер. Нажмите кнопку «Отправить номер»."))
         return
-    phone = "+" + m.contact.phone_number.lstrip("+")
-    query("INSERT INTO users(id, phone) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET phone=excluded.phone",
-          m.from_user.id, phone)
+    old = user(uid)
+    phone = "+" + digits(m.contact.phone_number)
+    query("INSERT INTO users(id, phone) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET phone=excluded.phone", uid, phone)
+    await m.answer(tr(lang, "✅ Raqamingiz tasdiqlandi", "✅ Номер подтверждён") + f": {escape(phone)}", reply_markup=ReplyKeyboardRemove())
+    if not old["phone"] and old["lat"] is None:
+        await ask_place(m.bot, uid, lang)
+
+
+@router.message(F.location, F.chat.type == "private")
+async def place(m: Message) -> None:
+    uid, lang, s = m.from_user.id, lang_of(m.from_user.id), shop()
+    lat, lng = round(m.location.latitude, 6), round(m.location.longitude, 6)
+    query("INSERT INTO users(id, lat, lng) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET lat=excluded.lat, lng=excluded.lng", uid, lat, lng)
+    b = min(s["branches"], key=lambda b: distance_km(b["lat"], b["lng"], lat, lng))
+    text = tr(lang, "✅ Joylashuv saqlandi.", "✅ Местоположение сохранено.") + (
+        f"\n\n🏪 {tr(lang, 'Eng yaqin filial', 'Ближайший филиал')}: <b>{escape(named(b, lang))}</b>"
+        f" ({distance_km(b['lat'], b['lng'], lat, lng):.1f} {tr(lang, 'km', 'км')})\n🚗 ")
+    price = delivery_price(s, lat, lng)
+    if price is None:
+        text += tr(lang, f"Bu joyga yetkazmaymiz: {s['delivery']['max_km']} km dan uzoq. Filialdan olib ketishingiz mumkin.",
+                   f"Сюда не доставляем: дальше {s['delivery']['max_km']} км. Можно забрать в филиале.")
+    else:
+        text += tr(lang, "Yetkazish", "Доставка") + ": <b>" + (som(price[0], lang) if price[0] else tr(lang, "bepul", "бесплатно")) + "</b>"
+    await m.answer(text, reply_markup=ReplyKeyboardRemove())
+    await m.answer(tr(lang, "Endi buyurtma berishingiz mumkin 👇", "Теперь можно сделать заказ 👇"), reply_markup=with_back(lang))
+
+
+@router.message(F.text.in_({tr(x, *SKIP) for x in LANGS}), F.chat.type == "private")
+async def skip(m: Message) -> None:
+    lang = lang_of(m.from_user.id)
+    await m.answer(tr(lang, "Mayli, joylashuvni keyin ham yuborsangiz bo'ladi.", "Хорошо, местоположение можно отправить позже."),
+                   reply_markup=ReplyKeyboardRemove())
+    await m.answer(tr(lang, "Endi buyurtma berishingiz mumkin 👇", "Теперь можно сделать заказ 👇"), reply_markup=with_back(lang))
 
 
 @router.callback_query(F.data.startswith("st:"))
@@ -469,9 +742,12 @@ async def shop_reply(m: Message, bot: Bot) -> None:
 
 @router.message(F.chat.type == "private", ~F.text.startswith("/"))
 async def question(m: Message, bot: Bot) -> None:
-    if not ADMIN or str(m.chat.id) == ADMIN:
+    if str(m.chat.id) == ADMIN:
         return
     lang = lang_of(m.from_user.id)
+    if not ADMIN:
+        await m.answer(tr(lang, "Do'kon hali savollarni qabul qilishga ulanmagan.", "Магазин ещё не подключён к приёму вопросов."))
+        return
     if too_fast(m.from_user.id, last_questions, 5):
         await m.answer(tr(lang, "Biroz kutib, keyin yozing.", "Подождите немного и напишите снова."))
         return
@@ -484,6 +760,13 @@ async def question(m: Message, bot: Bot) -> None:
     except Exception:
         log.exception("savol do'konga bormadi")
         await m.answer(tr(lang, "Savol yuborilmadi. Birozdan keyin yozing.", "Вопрос не отправился. Напишите чуть позже."))
+
+
+@router.message(F.chat.type == "private", F.text.startswith("/"))
+async def unknown_command(m: Message) -> None:
+    lang = lang_of(m.from_user.id)
+    text, kb = page_home(lang)
+    await m.answer(tr(lang, "Bunday buyruq yo'q. Mana bosh menyu:", "Такой команды нет. Вот главное меню:") + "\n\n" + text, reply_markup=kb)
 
 
 # ---------- sayt (mini app) ----------
@@ -533,8 +816,9 @@ async def api_me(req: web.Request) -> web.Response:
     data = await read_json(req)
     uid = check_user(data.get("initData"))
     save_lang(uid, data.get("setLang"))
-    row = query("SELECT phone, lang FROM users WHERE id=?", uid)
-    return web.json_response({"phone": row[0]["phone"] or "" if row else "", "lang": row[0]["lang"] if row else None})
+    row = query("SELECT lang FROM users WHERE id=?", uid)
+    u = user(uid)
+    return web.json_response({"phone": u["phone"] or "", "lat": u["lat"], "lng": u["lng"], "lang": row[0]["lang"] if row else None})
 
 
 async def api_orders(req: web.Request) -> web.Response:
@@ -562,6 +846,9 @@ async def api_order(req: web.Request) -> web.Response:
         return bad(400, *e.args)
     if not ADMIN:
         return bad(503, "Do'kon hali buyurtma qabul qilishga ulanmagan.", "Магазин ещё не подключён к приёму заказов.")
+    if not user(uid)["phone"]:
+        return bad(403, "Avval raqamingizni tasdiqlang: telefon ostidagi «Raqamni Telegramdan olish» tugmasini bosing yoki botga /start yozing.",
+                   "Сначала подтвердите номер: нажмите «Взять номер из Telegram» под полем телефона или напишите боту /start.")
     if too_fast(uid, last_orders, 3):
         return bad(429, "Juda tez-tez yuboryapsiz. Bir daqiqadan keyin urinib ko'ring.", "Слишком часто. Попробуйте через минуту.")
 
@@ -631,6 +918,7 @@ async def on_start(app: web.Application) -> None:
     bot: Bot = app["bot"]
     if URL.startswith("https://"):
         await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Do'kon", web_app=WebAppInfo(url=URL + "/")))
+    await introduce(bot)
     if MODE == "webhook" and URL.startswith("https://"):
         await bot.set_webhook(URL + "/webhook", secret_token=app["secret"],
                               allowed_updates=app["dp"].resolve_used_update_types())

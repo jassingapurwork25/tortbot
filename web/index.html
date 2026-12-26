@@ -296,7 +296,7 @@ document.addEventListener('change',async e=>{if(e.target.id=='f-date'&&F.date&&d
  if(e.target.id!='pic'||!e.target.files[0])return;try{F.photo=await shrink(e.target.files[0]);err='';paint()}catch{fail(t('Rasm ochilmadi. Boshqa rasm tanlang.','Фото не открылось. Выберите другое.'))}});
 
 if(TG){document.body.classList.add('tg');T.ready();T.expand();T.disableVerticalSwipes?.();try{T.setHeaderColor('#ebe6df');T.setBackgroundColor('#ebe6df')}catch{}T.BackButton.onClick(back);
- askPhone().then(d=>{if(d.phone){myPhone=d.phone;F.phone=F.phone||d.phone}if(!st.get('til')&&d.lang&&d.lang!=lang){lang=d.lang;words();paint()}else if(cur()=='checkout'&&d.phone)paint()})}
+ askPhone().then(d=>{if(d.lat!=null&&F.lat==null&&!quote(d.lat,d.lng).far){F.lat=d.lat;F.lng=d.lng}if(d.phone){myPhone=d.phone;F.phone=F.phone||d.phone}if(!st.get('til')&&d.lang&&d.lang!=lang){lang=d.lang;words();paint()}else if(cur()=='checkout'&&(d.phone||d.lat!=null))paint()})}
 keep();words();paint();
 }
 </script>
